@@ -29,6 +29,31 @@ const STEPS = [
   { title: 'Jedna linija koda', text: 'Dodaje se pred kraj stranice, na svakom sajtu koji dozvoljava skriptu.' },
 ];
 
+const PACKAGES = [
+  {
+    name: 'Sajt sa botom',
+    monthly: 49,
+    text: 'Sajt koji se lepo vidi na telefonu, bot koji zna vaše usluge, cene i radno vreme, domen, hosting, održavanje i sitne izmene svakog meseca.',
+  },
+  {
+    name: 'Sajt, bot i Instagram',
+    monthly: 290,
+    text: 'Sve iz prvog paketa, 12 Instagram objava mesečno, Google profil, QR kartice, odgovori na recenzije i izveštaj na jednoj strani.',
+  },
+  {
+    name: 'Sve na jednom mestu',
+    monthly: 490,
+    text: 'Sve iz drugog paketa, 4 rilsa mesečno sa montažom i titlovima i uputstvo kako da snimite telefonom.',
+  },
+];
+
+const CONTACTS = [
+  { label: 'Telefon i Viber', value: '+381 62 962 7843', href: 'tel:+381629627843' },
+  { label: 'E-mail', value: 'alfaomegaaa333@gmail.com', href: 'mailto:alfaomegaaa333@gmail.com' },
+  { label: 'Instagram', value: '@alfaomegamarketingagency', href: 'https://www.instagram.com/alfaomegamarketingagency/' },
+  { label: 'TikTok', value: '@alfa.omega333', href: 'https://www.tiktok.com/@alfa.omega333' },
+];
+
 export default function HomePage() {
   return (
     <>
@@ -108,12 +133,55 @@ export default function HomePage() {
           <figure className={styles.code}>
             <figcaption>Linija koja se dodaje na sajt</figcaption>
             <pre>
-              <code>{'<script src="https://vas-bot-domen/widget.js"\n        data-bot="bot_…" async></script>'}</code>
+              <code>{'<script src="https://alfa-omega-bot.vercel.app/widget.js"\n        data-bot="bot_…" async></script>'}</code>
             </pre>
             <Link href="/primer" className={styles.secondary}>
               Pogledajte bota na sajtu jednog salona
             </Link>
           </figure>
+        </section>
+
+        <section className={styles.prices} aria-labelledby="cene">
+          <div className={styles.pricesHead}>
+            <p className={styles.eyebrow}>Cene</p>
+            <h2 id="cene">
+              Tri paketa. <em>Bez skrivenih troškova.</em>
+            </h2>
+            <p>Gotovo za 7 dana od kada dobijemo vaš materijal. Ako zakasnimo, prvi mesec ne plaćate.</p>
+          </div>
+          <ul>
+            {PACKAGES.map((item) => (
+              <li key={item.name}>
+                <h3>{item.name}</h3>
+                <p className={styles.price}>
+                  <b>{item.monthly} €</b> mesečno
+                </p>
+                <p className={styles.setup}>490 € jednokratno za izradu</p>
+                <p>{item.text}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className={styles.contact} aria-labelledby="kontakt">
+          <div>
+            <p className={styles.eyebrow}>Kontakt</p>
+            <h2 id="kontakt">
+              Javite se. <em>Prvi razgovor je besplatan.</em>
+            </h2>
+          </div>
+          <dl>
+            {CONTACTS.map((item) => (
+              <div key={item.label}>
+                <dt>{item.label}</dt>
+                <dd>
+                  <a href={item.href} rel="noopener">
+                    {item.value}
+                  </a>
+                </dd>
+              </div>
+            ))}
+          </dl>
         </section>
       </main>
 
