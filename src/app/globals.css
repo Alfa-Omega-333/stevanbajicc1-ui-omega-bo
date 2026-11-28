@@ -1,0 +1,118 @@
+/* Alfa & Omega: black lacquer, bordeaux velvet, gold only as line and number.
+   One dark theme on purpose; the tokens are the ones the agency site uses. */
+:root {
+  color-scheme: dark;
+  --ink: #050505;
+  --onyx: #0b0b0c;
+  --graphite: #141416;
+  --graphite-2: #1b1b1e;
+  --bordo-900: #24080e;
+  --bordo-800: #3a0c15;
+  --rubin: #8f1d30;
+  --ember: #c42a40;
+  --gold: #c9a75e;
+  --gold-light: #d4b06a;
+  --gold-hover: #ddbf7c;
+  --gold-deep: #b8954c;
+  --metal: linear-gradient(135deg, #f6e3a8 0%, #d4a955 22%, #8e6424 45%, #e9c77e 62%, #a97c35 80%, #f3db9c 100%);
+  --metal-soft: linear-gradient(180deg, #dcbc77 0%, var(--gold) 52%, var(--gold-deep) 100%);
+  --ivory: #efe6d2;
+  --muted: #cfc6b2;
+  --muted-2: #b9b09c;
+  --subtle: #8c8778;
+  --on-gold: #050505;
+  --line: rgba(201, 167, 94, 0.3);
+  --line-soft: rgba(201, 167, 94, 0.16);
+  --line-strong: rgba(201, 167, 94, 0.55);
+  --field-line: #8f7b4f;
+  --danger: #f08a98;
+  --danger-bg: rgba(196, 42, 64, 0.16);
+
+  --serif: 'Playfair Display Variable', 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --sans: 'Manrope Variable', 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --radius: 2px;
+
+  --fs-display: clamp(2.75rem, 3.6vw + 1.9rem, 5.25rem);
+  --fs-h2: clamp(2.1rem, 1.9vw + 1.7rem, 3.5rem);
+  --fs-h3: clamp(1.5rem, 0.56vw + 1.37rem, 1.875rem);
+  --fs-h4: clamp(1.3rem, 0.28vw + 1.25rem, 1.5rem);
+  --fs-lead: clamp(1.0625rem, 0.28vw + 1rem, 1.25rem);
+  --fs-body: 1rem;
+  --fs-small: 0.875rem;
+  --fs-eyebrow: 0.8125rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  background: var(--onyx);
+}
+
+body {
+  margin: 0;
+  font: 500 var(--fs-body) / 1.65 var(--sans);
+  color: var(--ivory);
+  background: var(--onyx);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--serif);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.012em;
+  font-variant-numeric: lining-nums;
+  text-wrap: balance;
+  margin: 0;
+}
+
+:where(h1, h2, h3, h4) em {
+  font-style: italic;
+  color: var(--gold-light);
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+::selection {
+  color: var(--ivory);
+  background: rgba(201, 167, 94, 0.34);
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: var(--radius);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

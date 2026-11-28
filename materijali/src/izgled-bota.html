@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="sr-Latn"><head><meta charset="utf-8">
+<title>Alfa &amp; Omega · Izgled bota</title>
+<meta name="hz:slide-selector" content=".page">
+<link rel="stylesheet" href="brend.css">
+<style>
+@page { size: 297mm 210mm; margin: 0; }
+body { font-size: 10.6pt; line-height: 1.5; }
+.page { position: relative; width: 297mm; height: 210mm; padding: 18mm 20mm 24mm; overflow: hidden; page-break-after: always; break-after: page;
+  background: radial-gradient(55% 75% at 94% 0%, rgba(143, 29, 48, 0.3), transparent 62%), linear-gradient(180deg, var(--ink), var(--onyx)); }
+.page .eyebrow { font-size: 8pt; margin-bottom: 4.5mm; }
+.page h2 { font-size: 28pt; margin-bottom: 8mm; }
+footer { position: absolute; left: 20mm; right: 20mm; bottom: 10mm; display: flex; justify-content: space-between; align-items: center; font-size: 7pt; color: var(--subtle); border-top: 1px solid var(--line-soft); padding-top: 3.6mm; }
+footer .brand { font-size: 6.4pt; color: var(--muted-2); }
+footer .pg { font: 500 9pt/1 var(--serif); color: var(--gold); font-variant-numeric: lining-nums; }
+.cover { --frame-inset: 9mm; display: flex; flex-direction: column; justify-content: center; padding: 26mm 30mm; }
+.cover .top { position: absolute; top: 22mm; left: 30mm; font-size: 8pt; }
+.cover h1 { font-size: 62pt; line-height: 1; }
+.cover .lead { font-size: 13pt; color: var(--muted); margin-top: 9mm; max-width: 150mm; }
+.how { color: var(--muted-2); font-size: 9.6pt; max-width: 110mm; margin-top: 2.2mm; }
+.how.wide { max-width: 190mm; margin-top: -4mm; }
+
+.swatches { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(9, 1fr); gap: 4mm; }
+.swatches li { display: flex; flex-direction: column; gap: 1.2mm; }
+.swatches .chip { height: 46mm; border: 1px solid var(--line); margin-bottom: 2.4mm; }
+.swatches b { font: 500 12pt/1.2 var(--serif); }
+.swatches code { font: 600 8.4pt/1.2 var(--sans); letter-spacing: 0.08em; color: var(--gold-light); }
+.swatches small { font-size: 7.8pt; color: var(--muted-2); line-height: 1.35; }
+.rule { display: flex; align-items: center; gap: 4mm; margin-top: 11mm; padding: 5mm 6mm; border: 1px solid var(--line); background: var(--graphite); }
+.rule p { font: 500 14pt/1.35 var(--serif); }
+
+.type { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18mm; align-items: start; }
+.label { font: 600 7.4pt/1.4 var(--sans); letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); margin-bottom: 2.4mm; }
+.spec.serif { font: 500 26pt/1.1 var(--serif); letter-spacing: -0.014em; }
+.spec.serif em { color: var(--gold-light); }
+.spec.sans { font: 500 14pt/1.45 var(--sans); }
+.eyebrow.demo { font-size: 9pt; margin: 0; }
+.marks { display: flex; flex-direction: column; }
+.markbox { display: grid; place-items: center; height: 44mm; border: 1px solid var(--line); background: var(--ink); }
+.markbox svg { height: 26mm; }
+.launchers { display: flex; gap: 7mm; margin-top: 8mm; }
+.launcher { display: grid; place-items: center; width: 19mm; height: 19mm; }
+.launcher svg { width: 10.5mm; }
+.launcher.dark { border: 1px solid var(--gold); background: radial-gradient(120% 120% at 100% 0%, rgba(143, 29, 48, 0.55), transparent 60%), #050505; }
+.launcher.light { background: #7a2e5a; border-radius: 6.4mm; }
+
+.anatomy { display: grid; grid-template-columns: 1fr 104mm; gap: 20mm; align-items: start; }
+.legend { list-style: none; margin: 0; padding: 0; }
+.legend li { display: grid; grid-template-columns: 11mm 1fr; padding: 2.9mm 0; border-top: 1px solid var(--line); }
+.legend b { font: 500 15pt/1.1 var(--serif); color: var(--gold); font-variant-numeric: lining-nums; }
+.legend h3 { font-size: 12.5pt; line-height: 1.2; }
+.legend p { color: var(--muted-2); font-size: 9.2pt; margin-top: 0.6mm; }
+.stage { position: relative; }
+.shot.tall { width: 98mm; height: 158.6mm; margin-left: 6mm; }
+.pin { position: absolute; left: 0; display: grid; place-items: center; width: 6.4mm; height: 6.4mm; transform: translateY(-50%); background: var(--gold); color: var(--on-gold, #050505); font: 600 8.4pt/1 var(--sans); }
+.pin.right { left: auto; right: -6mm; }
+
+.themes .row { display: flex; justify-content: space-between; align-items: flex-start; padding: 0 14mm; }
+.themes figure { margin: 0; }
+.shot.t { width: 70mm; height: 113.3mm; }
+.shot.t.light { width: 55.2mm; }
+.shot.t.light img { object-fit: cover; }
+figcaption { margin-top: 2.6mm; font-size: 8.4pt; color: var(--muted-2); }
+.themes .head { display: grid; grid-template-columns: 1fr 1fr; gap: 14mm; align-items: end; margin-bottom: 7mm; }
+.themes .head h2 { margin-bottom: 0; }
+.themes .head .eyebrow { grid-column: 1 / -1; margin-bottom: 0; }
+.themes .how.wide { max-width: none; margin-top: 0; }
+</style></head><body>
+
+<section class="page cover">
+  <div class="frame"><i></i><i></i><i></i><i></i></div>
+  <div class="brand top"><svg viewBox="6 38 188 152" aria-hidden="true"><defs><linearGradient id="s1" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="180" y2="180"><stop offset="0%" stop-color="#F6E3A8"/><stop offset="22%" stop-color="#D4A955"/><stop offset="45%" stop-color="#8E6424"/><stop offset="62%" stop-color="#E9C77E"/><stop offset="80%" stop-color="#A97C35"/><stop offset="100%" stop-color="#F3DB9C"/></linearGradient></defs><polygon points="20,84 60,52 80,84" fill="url(#s1)"/><g fill="none" stroke="url(#s1)" stroke-linejoin="round" stroke-linecap="round"><polygon points="60,52 140,52 180,84 100,176 20,84" stroke-width="8"/><line x1="20" y1="84" x2="180" y2="84" stroke-width="5"/><polyline points="60,52 80,84 100,52 120,84 140,52" stroke-width="5"/><line x1="80" y1="84" x2="100" y2="176" stroke-width="5"/><line x1="120" y1="84" x2="100" y2="176" stroke-width="5"/></g></svg><span class="wordmark">Alfa &amp; Omega</span></div>
+  <div class="cover-main">
+    <p class="eyebrow">Izgled bota</p>
+    <h1>Crni lak, <em>zlatna linija.</em></h1>
+    <p class="lead">Boje, pismo, znak i delovi razgovora. Isti sistem kao na sajtu agencije, primenjen na prozor bota.</p>
+  </div>
+</section>
+<section class="page">
+  <p class="eyebrow">Boje</p>
+  <h2>Kutija za nakit: <em>lak, somot, zlato.</em></h2>
+  <ul class="swatches"><li><span class="chip" style="background:#050505"></span><b>Ink</b><code>#050505</code><small>Zaglavlje, polja za unos</small></li><li><span class="chip" style="background:#0B0B0C"></span><b>Onyx</b><code>#0B0B0C</code><small>Pozadina prozora</small></li><li><span class="chip" style="background:#141416"></span><b>Graphite</b><code>#141416</code><small>Kartice i forma</small></li><li><span class="chip" style="background:#3A0C15"></span><b>Bordo</b><code>#3A0C15</code><small>Somot, sjaj u uglu</small></li><li><span class="chip" style="background:#C42A40"></span><b>Ember</b><code>#C42A40</code><small>Mali rubin, upozorenje</small></li><li><span class="chip" style="background:#C9A75E"></span><b>Gold</b><code>#C9A75E</code><small>Linija, broj, glavno dugme</small></li><li><span class="chip" style="background:#D4B06A"></span><b>Gold light</b><code>#D4B06A</code><small>Kurziv u naslovu</small></li><li><span class="chip" style="background:#EFE6D2"></span><b>Ivory</b><code>#EFE6D2</code><small>Tekst</small></li><li><span class="chip" style="background:#B9B09C"></span><b>Muted</b><code>#B9B09C</code><small>Pomoćni tekst</small></li></ul>
+  <div class="rule"><span class="gem"></span><p>Zlato je za liniju, broj i jedno glavno dugme na ekranu. Sve ostalo je slonovača na crnom.</p></div>
+  <footer><div class="brand"><svg viewBox="6 38 188 152" aria-hidden="true"><defs><linearGradient id="s5" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="180" y2="180"><stop offset="0%" stop-color="#F6E3A8"/><stop offset="22%" stop-color="#D4A955"/><stop offset="45%" stop-color="#8E6424"/><stop offset="62%" stop-color="#E9C77E"/><stop offset="80%" stop-color="#A97C35"/><stop offset="100%" stop-color="#F3DB9C"/></linearGradient></defs><polygon points="20,84 60,52 80,84" fill="url(#s5)"/><g fill="none" stroke="url(#s5)" stroke-linejoin="round" stroke-linecap="round"><polygon points="60,52 140,52 180,84 100,176 20,84" stroke-width="8"/><line x1="20" y1="84" x2="180" y2="84" stroke-width="5"/><polyline points="60,52 80,84 100,52 120,84 140,52" stroke-width="5"/><line x1="80" y1="84" x2="100" y2="176" stroke-width="5"/><line x1="120" y1="84" x2="100" y2="176" stroke-width="5"/></g></svg><span class="wordmark">Alfa &amp; Omega</span></div><span>Izgled bota</span><span class="pg">02 / 05</span></footer>
+</section>
+<section class="page">
+  <p class="eyebrow">Pismo i znak</p>
+  <h2>Dva pisma, <em>jedan znak.</em></h2>
+  <div class="type">
+    <div>
+      <p class="label">Playfair Display 500</p>
+      <p class="spec serif">Kupac piše u 21:47. <em>Bot odgovara odmah.</em></p>
+      <p class="how">Ime bota, naslovi i brojevi. Kurziv u svetlom zlatu nosi drugi deo naslova.</p>
+      <p class="label" style="margin-top:9mm">Manrope 500, 600, 700</p>
+      <p class="spec sans">Sajt sa botom košta 490 € za izradu i 49 € mesečno.</p>
+      <p class="how">Odgovori, dugmad, forma i sav sitan tekst. Podržava č, ć, š, ž, đ i ćirilicu.</p>
+      <p class="label" style="margin-top:9mm">Natpis odeljka</p>
+      <p class="eyebrow demo">Bot za sajt lokalne firme</p>
+    </div>
+    <div class="marks">
+      <div class="markbox"><svg viewBox="6 38 188 152" aria-hidden="true"><defs><linearGradient id="s2" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="180" y2="180"><stop offset="0%" stop-color="#F6E3A8"/><stop offset="22%" stop-color="#D4A955"/><stop offset="45%" stop-color="#8E6424"/><stop offset="62%" stop-color="#E9C77E"/><stop offset="80%" stop-color="#A97C35"/><stop offset="100%" stop-color="#F3DB9C"/></linearGradient></defs><polygon points="20,84 60,52 80,84" fill="url(#s2)"/><g fill="none" stroke="url(#s2)" stroke-linejoin="round" stroke-linecap="round"><polygon points="60,52 140,52 180,84 100,176 20,84" stroke-width="8"/><line x1="20" y1="84" x2="180" y2="84" stroke-width="5"/><polyline points="60,52 80,84 100,52 120,84 140,52" stroke-width="5"/><line x1="80" y1="84" x2="100" y2="176" stroke-width="5"/><line x1="120" y1="84" x2="100" y2="176" stroke-width="5"/></g></svg></div>
+      <p class="how">Briljant sa sajta agencije, u zlatnom prelivu. Stoji u zaglavlju prozora i na dugmetu u uglu sajta.</p>
+      <div class="launchers">
+        <div class="launcher dark"><svg viewBox="6 38 188 152" aria-hidden="true"><defs><linearGradient id="s3" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="180" y2="180"><stop offset="0%" stop-color="#F6E3A8"/><stop offset="22%" stop-color="#D4A955"/><stop offset="45%" stop-color="#8E6424"/><stop offset="62%" stop-color="#E9C77E"/><stop offset="80%" stop-color="#A97C35"/><stop offset="100%" stop-color="#F3DB9C"/></linearGradient></defs><polygon points="20,84 60,52 80,84" fill="url(#s3)"/><g fill="none" stroke="url(#s3)" stroke-linejoin="round" stroke-linecap="round"><polygon points="60,52 140,52 180,84 100,176 20,84" stroke-width="8"/><line x1="20" y1="84" x2="180" y2="84" stroke-width="5"/><polyline points="60,52 80,84 100,52 120,84 140,52" stroke-width="5"/><line x1="80" y1="84" x2="100" y2="176" stroke-width="5"/><line x1="120" y1="84" x2="100" y2="176" stroke-width="5"/></g></svg></div>
+        <div class="launcher light"><svg viewBox="6 38 188 152"><polygon points="20,84 60,52 80,84" fill="#fff"/><g fill="none" stroke="#fff" stroke-linejoin="round" stroke-linecap="round"><polygon points="60,52 140,52 180,84 100,176 20,84" stroke-width="10"/><line x1="20" y1="84" x2="180" y2="84" stroke-width="6"/><polyline points="60,52 80,84 100,52 120,84 140,52" stroke-width="6"/><line x1="80" y1="84" x2="100" y2="176" stroke-width="6"/><line x1="120" y1="84" x2="100" y2="176" stroke-width="6"/></g></svg></div>
+      </div>
+      <p class="how">Dugme u uglu: tamna tema agencije i svetla tema u boji klijenta.</p>
+    </div>
+  </div>
+  <footer><div class="brand"><svg viewBox="6 38 188 152" aria-hidden="true"><defs><linearGradient id="s6" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="180" y2="180"><stop offset="0%" stop-color="#F6E3A8"/><stop offset="22%" stop-color="#D4A955"/><stop offset="45%" stop-color="#8E6424"/><stop offset="62%" stop-color="#E9C77E"/><stop offset="80%" stop-color="#A97C35"/><stop offset="100%" stop-color="#F3DB9C"/></linearGradient></defs><polygon points="20,84 60,52 80,84" fill="url(#s6)"/><g fill="none" stroke="url(#s6)" stroke-linejoin="round" stroke-linecap="round"><polygon points="60,52 140,52 180,84 100,176 20,84" stroke-width="8"/><line x1="20" y1="84" x2="180" y2="84" stroke-width="5"/><polyline points="60,52 80,84 100,52 120,84 140,52" stroke-width="5"/><line x1="80" y1="84" x2="100" y2="176" stroke-width="5"/><line x1="120" y1="84" x2="100" y2="176" stroke-width="5"/></g></svg><span class="wordmark">Alfa &amp; Omega</span></div><span>Izgled bota</span><span class="pg">03 / 05</span></footer>
+</section>
+<section class="page anatomy">
+  <div>
+    <p class="eyebrow">Delovi razgovora</p>
+    <h2>Odgovor je tekst, <em>ne balon.</em></h2>
+    <ol class="legend">
+      <li><b>1</b><div><h3>Zaglavlje</h3><p>Znak, ime bota i firma. Mali rubin pokazuje da je bot tu.</p></div></li>
+      <li><b>2</b><div><h3>Obeležje da je AI</h3><p>Prva linija svakog razgovora. Ne može da se isključi.</p></div></li>
+      <li><b>3</b><div><h3>Odgovor bota</h3><p>Običan tekst uz tanku zlatnu liniju, da se čita kao sadržaj.</p></div></li>
+      <li><b>4</b><div><h3>Pitanje kupca</h3><p>Zlatno polje sa desne strane, kao glavno dugme na sajtu.</p></div></li>
+      <li><b>5</b><div><h3>Izvor</h3><p>Broj u tekstu i naziv izvora odmah ispod odgovora.</p></div></li>
+      <li><b>6</b><div><h3>Sledeća pitanja</h3><p>Dugmad sa pitanjima koja kupac još nije postavio.</p></div></li>
+    </ol>
+  </div>
+  <div class="stage">
+    <div class="shot tall"><img src="slike/bot-cena.png" alt=""></div>
+    <span class="pin" style="top:5.5%">1</span><span class="pin" style="top:15%">2</span><span class="pin" style="top:27%">3</span>
+    <span class="pin right" style="top:38%">4</span><span class="pin" style="top:53.5%">5</span><span class="pin" style="top:63%">6</span>
+  </div>
+  <footer><div class="brand"><svg viewBox="6 38 188 152" aria-hidden="true"><defs><linearGradient id="s7" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="180" y2="180"><stop offset="0%" stop-color="#F6E3A8"/><stop offset="22%" stop-color="#D4A955"/><stop offset="45%" stop-color="#8E6424"/><stop offset="62%" stop-color="#E9C77E"/><stop offset="80%" stop-color="#A97C35"/><stop offset="100%" stop-color="#F3DB9C"/></linearGradient></defs><polygon points="20,84 60,52 80,84" fill="url(#s7)"/><g fill="none" stroke="url(#s7)" stroke-linejoin="round" stroke-linecap="round"><polygon points="60,52 140,52 180,84 100,176 20,84" stroke-width="8"/><line x1="20" y1="84" x2="180" y2="84" stroke-width="5"/><polyline points="60,52 80,84 100,52 120,84 140,52" stroke-width="5"/><line x1="80" y1="84" x2="100" y2="176" stroke-width="5"/><line x1="120" y1="84" x2="100" y2="176" stroke-width="5"/></g></svg><span class="wordmark">Alfa &amp; Omega</span></div><span>Izgled bota</span><span class="pg">04 / 05</span></footer>
+</section>
+<section class="page themes">
+  <div class="head">
+    <p class="eyebrow">Dve teme</p>
+    <h2>Naša tema i <em>boja klijenta.</em></h2>
+    <p class="how wide">Tamna tema je kućni stil agencije. Na sajtu klijenta bot uzima njegovu boju i svetlu temu sa zaobljenim ivicama, a znak i raspored ostaju isti.</p>
+  </div>
+  <div class="row">
+    <figure><div class="shot t"><img src="slike/bot-forma.png" alt=""></div><figcaption>Tamna tema: forma za kontakt</figcaption></figure>
+    <figure><div class="shot t"><img src="slike/bot-zastita.png" alt=""></div><figcaption>Tamna tema: odbijen pokušaj iznude</figcaption></figure>
+    <figure><div class="shot t light"><img src="slike/telefon-termin.png" alt=""></div><figcaption>Svetla tema u boji klijenta, na telefonu</figcaption></figure>
+  </div>
+  <footer><div class="brand"><svg viewBox="6 38 188 152" aria-hidden="true"><defs><linearGradient id="s8" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="180" y2="180"><stop offset="0%" stop-color="#F6E3A8"/><stop offset="22%" stop-color="#D4A955"/><stop offset="45%" stop-color="#8E6424"/><stop offset="62%" stop-color="#E9C77E"/><stop offset="80%" stop-color="#A97C35"/><stop offset="100%" stop-color="#F3DB9C"/></linearGradient></defs><polygon points="20,84 60,52 80,84" fill="url(#s8)"/><g fill="none" stroke="url(#s8)" stroke-linejoin="round" stroke-linecap="round"><polygon points="60,52 140,52 180,84 100,176 20,84" stroke-width="8"/><line x1="20" y1="84" x2="180" y2="84" stroke-width="5"/><polyline points="60,52 80,84 100,52 120,84 140,52" stroke-width="5"/><line x1="80" y1="84" x2="100" y2="176" stroke-width="5"/><line x1="120" y1="84" x2="100" y2="176" stroke-width="5"/></g></svg><span class="wordmark">Alfa &amp; Omega</span></div><span>Izgled bota</span><span class="pg">05 / 05</span></footer>
+</section>
+</body></html>

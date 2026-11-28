@@ -1,0 +1,96 @@
+/* A deliberately different look from Omega's own pages: this is "someone else's site". */
+.page {
+  --plum: #7a2e5a;
+  min-height: 100dvh;
+  background: #fdf7f3;
+  color: #2b1a24;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+.banner {
+  padding: 10px 20px;
+  background: #050505;
+  color: #efe6d2;
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.banner a {
+  color: #d4b06a;
+  font-weight: 600;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 26px clamp(20px, 6vw, 80px);
+  border-bottom: 1px solid #ead9d0;
+}
+
+.logo {
+  font-size: 1.5rem;
+  font-style: italic;
+  color: var(--plum);
+}
+
+.header nav {
+  display: flex;
+  gap: 28px;
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+}
+
+.main {
+  max-width: 46rem;
+  padding: clamp(40px, 8vw, 96px) clamp(20px, 6vw, 80px) 160px;
+}
+
+.main h1 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  color: var(--plum);
+}
+
+.main p {
+  margin-top: 20px;
+  font-size: 1.1875rem;
+  line-height: 1.6;
+}
+
+.prices {
+  margin-top: 48px;
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--sans);
+  font-size: 1.0625rem;
+}
+
+.prices caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 10px;
+}
+
+.prices th,
+.prices td {
+  padding: 14px 0;
+  border-top: 1px solid #ead9d0;
+  font-weight: 400;
+  text-align: left;
+}
+
+.prices td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 560px) {
+  .header nav {
+    display: none;
+  }
+}

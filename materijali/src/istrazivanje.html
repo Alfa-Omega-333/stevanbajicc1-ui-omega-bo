@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="sr-Latn"><head><meta charset="utf-8">
+<title>Alfa &amp; Omega · Bot za sajt u 2027 · Istraživanje</title>
+<meta name="hz:slide-selector" content=".page">
+<link rel="stylesheet" href="brend.css">
+<style>
+@page { size: 210mm 297mm; margin: 0; }
+body { font-size: 10.6pt; line-height: 1.55; }
+.page { position: relative; width: 210mm; height: 297mm; padding: 22mm 20mm 26mm; overflow: hidden; page-break-after: always; break-after: page;
+  background: radial-gradient(70% 45% at 92% 0%, rgba(143, 29, 48, 0.28), transparent 62%), linear-gradient(180deg, var(--ink), var(--onyx)); }
+.page .eyebrow { font-size: 8pt; margin-bottom: 5mm; }
+.page h2 { font-size: 27pt; margin-bottom: 8mm; }
+.page h2 em { display: block; }
+footer { position: absolute; left: 20mm; right: 20mm; bottom: 11mm; display: flex; justify-content: space-between; align-items: center; gap: 6mm; font-size: 7pt; color: var(--subtle); border-top: 1px solid var(--line-soft); padding-top: 4mm; }
+footer .brand { font-size: 6.4pt; color: var(--muted-2); }
+footer .pg { font: 500 9pt/1 var(--serif); color: var(--gold); font-variant-numeric: lining-nums; }
+.cover { --frame-inset: 9mm; display: flex; flex-direction: column; justify-content: center; padding: 30mm 26mm; }
+.cover .top { position: absolute; top: 24mm; left: 26mm; font-size: 8pt; }
+.cover h1 { font-size: 46pt; line-height: 1.02; }
+.cover h1 em { display: block; }
+.cover .lead { font-size: 13pt; line-height: 1.55; color: var(--muted); margin-top: 9mm; max-width: 120mm; }
+.cover-foot { position: absolute; bottom: 24mm; left: 26mm; font: 600 8pt/1 var(--sans); letter-spacing: 0.34em; text-transform: uppercase; color: var(--gold); }
+.findings { list-style: none; margin: 0; padding: 0; }
+.findings li { padding: 5.2mm 0; border-top: 1px solid var(--line); }
+.findings li:last-child { border-bottom: 1px solid var(--line); }
+.findings h3 { font-size: 15pt; line-height: 1.2; }
+.findings p { color: var(--muted-2); margin-top: 1.6mm; max-width: 150mm; }
+.findings.compact li { padding: 3.6mm 0; }
+.findings.compact h3 { font-size: 13pt; }
+table { width: 100%; border-collapse: collapse; border-top: 1px solid var(--line); font-size: 9.6pt; }
+th { text-align: left; font: 600 7pt/1.4 var(--sans); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); padding: 3.2mm 3mm 3.2mm 0; border-bottom: 1px solid var(--line-soft); }
+td { padding: 3.6mm 3mm 3.6mm 0; border-bottom: 1px solid var(--line-soft); vertical-align: top; color: var(--muted); }
+td:first-child { color: var(--ivory); font-weight: 600; width: 27%; }
+td small { color: var(--subtle); font-weight: 500; font-size: 8.2pt; white-space: normal; }
+table:not(.status) td:nth-child(2) { white-space: nowrap; }
+tr.ours td { background: linear-gradient(180deg, #24080e, #160609); color: var(--ivory); border-bottom-color: var(--line-strong); }
+tr.ours td:first-child { padding-left: 3mm; }
+tr.ours td:nth-child(2), tr.ours td:nth-child(3) { font: 500 15pt/1.2 var(--serif); color: var(--gold-light); font-variant-numeric: lining-nums; }
+.status td:first-child { width: 30%; }
+.status td:last-child { width: 20%; white-space: nowrap; padding-right: 0; }
+.status b { display: inline-flex; align-items: center; gap: 2mm; font-weight: 600; font-size: 8.6pt; }
+.status b::before { content: ""; width: 2.1mm; height: 2.1mm; transform: rotate(45deg); flex: none; }
+.status b.done { color: var(--gold-light); } .status b.done::before { background: var(--gold); }
+.status b.part { color: var(--ivory); } .status b.part::before { border: 1px solid var(--gold); }
+.status b.todo { color: #f3a9b3; } .status b.todo::before { background: var(--ember); }
+.note { margin-top: 5mm; color: var(--muted-2); font-size: 9.4pt; max-width: 160mm; }
+.sub { font-size: 15pt; margin: 9mm 0 2.4mm; }
+.body { color: var(--muted); max-width: 160mm; }
+.lead2 { margin: -3mm 0 5mm; }
+.callout { margin-top: 8mm; padding: 5mm 6mm; border: 1px solid var(--line); border-left: 3px solid var(--ember); background: var(--graphite); }
+.callout h3 { font-size: 13pt; margin-bottom: 1.6mm; }
+.callout p { color: var(--muted); font-size: 9.8pt; }
+.next { list-style: none; margin: 0; padding: 0; }
+.next li { display: grid; grid-template-columns: 17mm 1fr; padding: 4mm 0; border-top: 1px solid var(--line); }
+.next b { font: 500 21pt/1 var(--serif); color: var(--gold); font-variant-numeric: lining-nums; }
+.next h3 { font-size: 13pt; line-height: 1.2; }
+.next p { color: var(--muted-2); margin-top: 1mm; font-size: 9.8pt; }
+.sources { list-style: none; margin: 0; padding: 0; font-size: 7.4pt; line-height: 1.5; color: var(--muted-2); }
+.sources li { padding: 1.1mm 0; border-top: 1px solid var(--line-soft); overflow-wrap: anywhere; }
+</style></head><body>
+
+<section class="page cover">
+  <div class="frame"><i></i><i></i><i></i><i></i></div>
+  <div class="brand top"><svg viewBox="6 38 188 152" aria-hidden="true"><defs><linearGradient id="r1" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="180" y2="180"><stop offset="0%" stop-color="#F6E3A8"/><stop offset="22%" stop-color="#D4A955"/><stop offset="45%" stop-color="#8E6424"/><stop offset="62%" stop-color="#E9C77E"/><stop offset="80%" stop-color="#A97C35"/><stop offset="100%" stop-color="#F3DB9C"/></linearGradient></defs><polygon points="20,84 60,52 80,84" fill="url(#r1)"/><g fill="none" stroke="url(#r1)" stroke-linejoin="round" stroke-linecap="round"><polygon points="60,52 140,52 180,84 100,176 20,84" stroke-width="8"/><line x1="20" y1="84" x2="180" y2="84" stroke-width="5"/><polyline points="60,52 80,84 100,52 120,84 140,52" stroke-width="5"/><line x1="80" y1="84" x2="100" y2="176" stroke-width="5"/><line x1="120" y1="84" x2="100" y2="176" stroke-width="5"/></g></svg><span class="wordmark">Alfa &amp; Omega</span></div>
+  <div class="cover-main">
+    <p class="eyebrow">Istraživanje tržišta i tehnologije</p>
+    <h1>Bot za sajt u 2027.<em>Šta je vrh i gde smo mi.</em></h1>
+    <p class="lead">Šta danas rade najbolji botovi za sajtove, koliko koštaju, gde su rizici i šta od toga naš bot već ima.</p>
+  </div>
+  <p class="cover-foot">Novembar 2026</p>
+</section>
+<section class="page">
+  <p class="eyebrow">Ukratko</p>
+  <h2>Pet nalaza koji <em>određuju proizvod.</em></h2>
+  <ul class="findings">
+    <li><h3>Bot koji radi posao, ne samo odgovara</h3><p>Tržište prelazi sa odgovaranja na pitanja na završavanje posla: zakazivanje, ponuda, upis kontakta. Intercom svog bota naplaćuje po rešenom slučaju, 0,99 $, a ne po poruci.</p></li>
+    <li><h3>Polovina podrške do 2027.</h3><p>Salesforce procenjuje da će AI do 2027. rešavati oko 50% slučajeva podrške, naspram oko 30% danas. To je procena prodavca, ne nezavisno merenje.</p></li>
+    <li><h3>Firma odgovara za ono što bot kaže</h3><p>Kanadski sud je 2024. presudio da Air Canada mora da ispoštuje popust koji je bot izmislio. Chevrolet-ov bot je 2023. „pristao“ da proda auto za 1 $ kada mu je kupac rekao da se slaže sa svime.</p></li>
+    <li><h3>U EU bot mora da kaže da je AI</h3><p>Od 2. avgusta 2026. važi obaveza iz člana 50 Zakona o veštačkoj inteligenciji: korisnik mora da zna da ne razgovara sa čovekom, na početku razgovora.</p></li>
+    <li><h3>U Srbiji nema javnog cenovnika</h3><p>Nismo našli nijednu domaću agenciju koja javno objavljuje cenu bota. Gotovi alati koštaju 15–90 € mesečno, a agencije u SAD naplaćuju 750–5.000 $ za postavku i 150–800 $ mesečno.</p></li>
+  </ul>
+  <footer><div class="brand"><svg viewBox="6 38 188 152" aria-hidden="true"><defs><linearGradient id="r3" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="180" y2="180"><stop offset="0%" stop-color="#F6E3A8"/><stop offset="22%" stop-color="#D4A955"/><stop offset="45%" stop-color="#8E6424"/><stop offset="62%" stop-color="#E9C77E"/><stop offset="80%" stop-color="#A97C35"/><stop offset="100%" stop-color="#F3DB9C"/></linearGradient></defs><polygon points="20,84 60,52 80,84" fill="url(#r3)"/><g fill="none" stroke="url(#r3)" stroke-linejoin="round" stroke-linecap="round"><polygon points="60,52 140,52 180,84 100,176 20,84" stroke-width="8"/><line x1="20" y1="84" x2="180" y2="84" stroke-width="5"/><polyline points="60,52 80,84 100,52 120,84 140,52" stroke-width="5"/><line x1="80" y1="84" x2="100" y2="176" stroke-width="5"/><line x1="120" y1="84" x2="100" y2="176" stroke-width="5"/></g></svg><span class="wordmark">Alfa &amp; Omega</span></div><span>Istraživanje, novembar 2026</span><span class="pg">02 / 06</span></footer>
+</section>
+<section class="page">
+  <p class="eyebrow">Cene na tržištu</p>
+  <h2>Koliko košta <em>bot za sajt.</em></h2>
+  <table>
+    <thead><tr><th>Ko</th><th>Postavka</th><th>Mesečno</th><th>Šta dobijate</th></tr></thead>
+    <tbody>
+      <tr><td>Gotovi alati<br><small>Chatbase, Tidio</small></td><td>sami</td><td>oko 24–40 $</td><td>Alat koji sami punite i održavate</td></tr>
+      <tr><td>Intercom Fin</td><td>sami</td><td>0,99 $ po rešenom slučaju<br><small>uz licence od oko 29 $ po korisniku</small></td><td>Bot unutar sistema za podršku</td></tr>
+      <tr><td>Agencije u SAD<br><small>AZE IT, DVlad, AI Solutions Guru</small></td><td>750–5.000 $</td><td>150–800 $</td><td>Bot koji agencija postavi i održava</td></tr>
+      <tr><td>Gotov widget u Srbiji<br><small>Jetweb</small></td><td>sami</td><td>15–90 €</td><td>Čet sa AI agentom, bez postavke</td></tr>
+      <tr class="ours"><td>Alfa &amp; Omega<br><small>Sajt sa botom</small></td><td>490 €</td><td>49 €</td><td>Sajt, bot, domen, hosting i održavanje</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Naša cena je ispod donje granice američkih agencija, a uključuje i sajt. Brojke konkurenata su sa njihovih javnih stranica i iz preglednih članaka; pre nego što ih navedete kupcu, proverite ih na izvoru.</p>
+  <h3 class="sub">Glas</h3>
+  <p class="body">Razgovor glasom uživo košta oko 0,05–0,09 $ po minutu kod glavnih ponuđača, pre troškova telefonije. Za sajt lokalne firme to je dodatak, ne osnova.</p>
+  <footer><div class="brand"><svg viewBox="6 38 188 152" aria-hidden="true"><defs><linearGradient id="r4" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="180" y2="180"><stop offset="0%" stop-color="#F6E3A8"/><stop offset="22%" stop-color="#D4A955"/><stop offset="45%" stop-color="#8E6424"/><stop offset="62%" stop-color="#E9C77E"/><stop offset="80%" stop-color="#A97C35"/><stop offset="100%" stop-color="#F3DB9C"/></linearGradient></defs><polygon points="20,84 60,52 80,84" fill="url(#r4)"/><g fill="none" stroke="url(#r4)" stroke-linejoin="round" stroke-linecap="round"><polygon points="60,52 140,52 180,84 100,176 20,84" stroke-width="8"/><line x1="20" y1="84" x2="180" y2="84" stroke-width="5"/><polyline points="60,52 80,84 100,52 120,84 140,52" stroke-width="5"/><line x1="80" y1="84" x2="100" y2="176" stroke-width="5"/><line x1="120" y1="84" x2="100" y2="176" stroke-width="5"/></g></svg><span class="wordmark">Alfa &amp; Omega</span></div><span>Istraživanje, novembar 2026</span><span class="pg">03 / 06</span></footer>
+</section>
+<section class="page">
+  <p class="eyebrow">Osam odlika vrha</p>
+  <h2>Šta je vrh <em>i gde je naš bot.</em></h2>
+  <table class="status">
+    <thead><tr><th>Odlika</th><th>Naš bot</th><th>Stanje</th></tr></thead>
+    <tbody>
+      <tr><td>Radi posao, ne samo odgovara</td><td>Forma za kontakt i zahtev za termin, mejl vlasniku. Upis u kalendar i plaćanje nisu urađeni.</td><td><b class="part">Delimično</b></td></tr>
+      <tr><td>Odgovara samo iz sadržaja firme, sa izvorom</td><td>Uz svaku tvrdnju stoji naziv izvora. Kad podatka nema, bot to kaže i zabeleži pitanje.</td><td><b class="done">Urađeno</b></td></tr>
+      <tr><td>Kartice i forme u razgovoru</td><td>Dugmad za izbor, forma, izvori, predložena sledeća pitanja.</td><td><b class="done">Urađeno</b></td></tr>
+      <tr><td>Glas</td><td>Pitanje može da se izgovori u pregledačima koji to podržavaju. Razgovor glasom nije urađen.</td><td><b class="part">Delimično</b></td></tr>
+      <tr><td>Više kanala: Viber, WhatsApp, Instagram</td><td>Radi samo na sajtu. Sajt agencije nudi Viber kao dodatak, pa je to prvi sledeći kanal.</td><td><b class="todo">Nije urađeno</b></td></tr>
+      <tr><td>Sajt čitljiv za tuđe AI agente (WebMCP)</td><td>Bot se prijavljuje kao alat u Chrome-u gde ta mogućnost postoji. To je eksperiment Chrome-a, ne standard.</td><td><b class="done">Urađeno</b></td></tr>
+      <tr><td>Zaštita od manipulacije</td><td>Provera svake rečenice pre prikaza, beleženje pokušaja, ograničenje broja poruka i mesečni limit.</td><td><b class="done">Urađeno</b></td></tr>
+      <tr><td>Obeležje da je AI</td><td>Piše na početku svakog razgovora i ne može da se isključi.</td><td><b class="done">Urađeno</b></td></tr>
+    </tbody>
+  </table>
+  <footer><div class="brand"><svg viewBox="6 38 188 152" aria-hidden="true"><defs><linearGradient id="r5" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="180" y2="180"><stop offset="0%" stop-color="#F6E3A8"/><stop offset="22%" stop-color="#D4A955"/><stop offset="45%" stop-color="#8E6424"/><stop offset="62%" stop-color="#E9C77E"/><stop offset="80%" stop-color="#A97C35"/><stop offset="100%" stop-color="#F3DB9C"/></linearGradient></defs><polygon points="20,84 60,52 80,84" fill="url(#r5)"/><g fill="none" stroke="url(#r5)" stroke-linejoin="round" stroke-linecap="round"><polygon points="60,52 140,52 180,84 100,176 20,84" stroke-width="8"/><line x1="20" y1="84" x2="180" y2="84" stroke-width="5"/><polyline points="60,52 80,84 100,52 120,84 140,52" stroke-width="5"/><line x1="80" y1="84" x2="100" y2="176" stroke-width="5"/><line x1="120" y1="84" x2="100" y2="176" stroke-width="5"/></g></svg><span class="wordmark">Alfa &amp; Omega</span></div><span>Istraživanje, novembar 2026</span><span class="pg">04 / 06</span></footer>
+</section>
+<section class="page">
+  <p class="eyebrow">Dizajn i provera</p>
+  <h2>Šta smo preuzeli <em>od najboljih.</em></h2>
+  <p class="body lead2">Nielsen Norman Group je u aprilu 2026. objavio deset smernica za botove na sajtovima, na osnovu testiranja sa korisnicima. Ovo je ugrađeno u naš bot:</p>
+  <ul class="findings compact">
+    <li><h3>Predložena pitanja kao dugmad</h3><p>Na početku razgovora i posle svakog odgovora, da kupac ne mora da smišlja šta da pita.</p></li>
+    <li><h3>Izvor uz tvrdnju, sa nazivom</h3><p>Broj u tekstu i naziv izvora ispod odgovora, umesto opšteg „na osnovu vašeg sadržaja“.</p></li>
+    <li><h3>Odgovor se čita od početka</h3><p>Prozor ne skače na kraj dugog odgovora dok ga kupac čita.</p></li>
+    <li><h3>Vidi se šta bot radi, i može da se prekine</h3><p>Dok traži po sadržaju to i piše, a dugme za slanje postaje dugme za prekid.</p></li>
+    <li><h3>Napomena da AI može da pogreši</h3><p>Stoji uz polje za unos, običnim rečima.</p></li>
+  </ul>
+  <div class="callout">
+    <h3>Šta još nije provereno</h3>
+    <p>Bot ima 160 automatskih testova i prošao je ceo put u pregledaču, ali sa zamenskim modelom koji odgovara po ključnim rečima. Odgovori pravog AI modela u ovoj fazi nisu testirani, jer nije bilo pristupnog ključa. Za to je spreman skup od deset provera koji se pušta jednom komandom.</p>
+  </div>
+  <footer><div class="brand"><svg viewBox="6 38 188 152" aria-hidden="true"><defs><linearGradient id="r6" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="180" y2="180"><stop offset="0%" stop-color="#F6E3A8"/><stop offset="22%" stop-color="#D4A955"/><stop offset="45%" stop-color="#8E6424"/><stop offset="62%" stop-color="#E9C77E"/><stop offset="80%" stop-color="#A97C35"/><stop offset="100%" stop-color="#F3DB9C"/></linearGradient></defs><polygon points="20,84 60,52 80,84" fill="url(#r6)"/><g fill="none" stroke="url(#r6)" stroke-linejoin="round" stroke-linecap="round"><polygon points="60,52 140,52 180,84 100,176 20,84" stroke-width="8"/><line x1="20" y1="84" x2="180" y2="84" stroke-width="5"/><polyline points="60,52 80,84 100,52 120,84 140,52" stroke-width="5"/><line x1="80" y1="84" x2="100" y2="176" stroke-width="5"/><line x1="120" y1="84" x2="100" y2="176" stroke-width="5"/></g></svg><span class="wordmark">Alfa &amp; Omega</span></div><span>Istraživanje, novembar 2026</span><span class="pg">05 / 06</span></footer>
+</section>
+<section class="page">
+  <p class="eyebrow">Šta sledi</p>
+  <h2>Pet koraka <em>do bota na sajtu.</em></h2>
+  <ol class="next">
+    <li><b>01</b><div><h3>Povezati pravi model i pustiti provere</h3><p>Deset provera na pravom modelu: cena iz sadržaja, pitanje bez odgovora, pokušaj iznude popusta, čuvanje pravila, forma, predaja čoveku, jezici.</p></div></li>
+    <li><b>02</b><div><h3>Objaviti bota</h3><p>Aplikacija na Vercel, baza na Supabase, lozinka za panel i adresa za obaveštenja.</p></div></li>
+    <li><b>03</b><div><h3>Zameniti bota na sajtu agencije</h3><p>Sadašnji bot na sajtu nudi unapred napisane odgovore. Novi odgovara iz sadržaja i prima upite.</p></div></li>
+    <li><b>04</b><div><h3>Viber</h3><p>Sajt ga već nudi kao dodatak, a kupci u Srbiji pišu tamo.</p></div></li>
+    <li><b>05</b><div><h3>Kalendar i ocene odgovora</h3><p>Upis termina u kalendar firme i palac gore ili dole ispod odgovora, da se vidi gde bot greši.</p></div></li>
+  </ol>
+  <h3 class="sub">Izvori</h3>
+  <ul class="sources">
+    <li>NN/g: 10 Guidelines for Designing Your Site’s AI Chatbots, april 2026 · nngroup.com/articles/ai-chatbots-design-guidelines</li>
+    <li>Evropska komisija: pravila transparentnosti od 2. 8. 2026 · commission.europa.eu/news-and-media/news/safer-and-more-transparent-ai-2026-08-02_en</li>
+    <li>Salesforce: State of Service · salesforce.com/news/stories/state-of-service-report-announcement-2025</li>
+    <li>COMPEL: tri incidenta sa botovima (Chevrolet, Air Canada, DPD) · compelframework.org/articles/casestudy-chatbot-incidents-watsonville-air-canada-dpd</li>
+    <li>Stripe: Checkout za AI agente, WebMCP · stripe.dev/blog/how-stripe-is-designing-checkout-for-ai-agents</li>
+    <li>Chrome: WebMCP · developer.chrome.com/docs/ai/webmcp</li>
+    <li>Cene: dupple.com/learn/best-ai-chatbots-for-business · boei.help/blog/best-ai-chatbots-2026 · ownit24.com/blog/ai-automation-agency-cost-small-business-2026 · azeitservices.com/pricing · dvlad.com/pricing · solutionsguru.ai/pricing · jetweb.app/sr/live-chat</li>
+    <li>Glas: inworld.ai/resources/voice-agent-cost-per-minute-2026</li>
+  </ul>
+  <footer><div class="brand"><svg viewBox="6 38 188 152" aria-hidden="true"><defs><linearGradient id="r7" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="180" y2="180"><stop offset="0%" stop-color="#F6E3A8"/><stop offset="22%" stop-color="#D4A955"/><stop offset="45%" stop-color="#8E6424"/><stop offset="62%" stop-color="#E9C77E"/><stop offset="80%" stop-color="#A97C35"/><stop offset="100%" stop-color="#F3DB9C"/></linearGradient></defs><polygon points="20,84 60,52 80,84" fill="url(#r7)"/><g fill="none" stroke="url(#r7)" stroke-linejoin="round" stroke-linecap="round"><polygon points="60,52 140,52 180,84 100,176 20,84" stroke-width="8"/><line x1="20" y1="84" x2="180" y2="84" stroke-width="5"/><polyline points="60,52 80,84 100,52 120,84 140,52" stroke-width="5"/><line x1="80" y1="84" x2="100" y2="176" stroke-width="5"/><line x1="120" y1="84" x2="100" y2="176" stroke-width="5"/></g></svg><span class="wordmark">Alfa &amp; Omega</span></div><span>Istraživanje, novembar 2026</span><span class="pg">06 / 06</span></footer>
+</section>
+</body></html>

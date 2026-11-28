@@ -1,0 +1,340 @@
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px clamp(20px, 4.1vw, 64px);
+  background: var(--ink);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 13px;
+  text-decoration: none;
+  color: var(--ivory);
+}
+
+.brand span {
+  font: 500 0.9375rem/1 var(--serif);
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+}
+
+.nav {
+  display: flex;
+  gap: clamp(16px, 3vw, 32px);
+  font-size: 0.9375rem;
+}
+
+.nav a {
+  color: var(--muted);
+  text-decoration: none;
+  padding-block: 6px;
+  border-bottom: 1px solid transparent;
+  transition: color 160ms ease, border-color 320ms ease;
+}
+
+.nav a:hover {
+  color: var(--ivory);
+  border-bottom-color: var(--gold);
+}
+
+/* The section label of the site: gold capitals behind a small ruby stone. */
+.eyebrow {
+  position: relative;
+  padding-left: 22px;
+  margin-bottom: 20px;
+  font: 600 var(--fs-eyebrow) / 1.55 var(--sans);
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.eyebrow::before {
+  content: '';
+  position: absolute;
+  left: 1px;
+  top: calc(0.775em - 3px);
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: var(--ember);
+  box-shadow: 0 0 10px rgba(196, 42, 64, 0.7);
+}
+
+/* ---------- hero ---------- */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 13fr) minmax(320px, 9fr);
+  gap: clamp(32px, 6vw, 96px);
+  align-items: center;
+  padding: clamp(40px, 6vw, 88px) clamp(20px, 4.1vw, 64px) clamp(64px, 8vw, 120px);
+  background: radial-gradient(70% 90% at 85% 0%, rgba(143, 29, 48, 0.32), transparent 60%), linear-gradient(180deg, var(--ink), var(--onyx));
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.heroText {
+  max-width: 40rem;
+}
+
+.hero h1 {
+  font-size: var(--fs-display);
+  line-height: 1.02;
+  letter-spacing: -0.018em;
+  margin-left: -0.04em;
+}
+
+.hero h1 em {
+  display: block;
+}
+
+.lead {
+  margin-top: 28px;
+  font-size: var(--fs-lead);
+  line-height: 1.55;
+  color: var(--muted);
+  max-width: 44ch;
+}
+
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 28px;
+  font-size: var(--fs-small);
+  color: var(--gold-light);
+}
+
+.window {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sign {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  align-self: flex-start;
+  font: 600 var(--fs-eyebrow) / 1.4 var(--sans);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.sign span {
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: var(--ember);
+  box-shadow: 0 0 12px rgba(196, 42, 64, 0.85);
+}
+
+/* The gold frame with a stone on each corner, as on the agency's posts. */
+.frame {
+  position: relative;
+  padding: 10px;
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(45deg, var(--gold) 50%, transparent 50%) top left / 0 0 no-repeat,
+    var(--ink);
+}
+
+.frame::before,
+.frame::after {
+  content: '';
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  height: 7px;
+  background:
+    linear-gradient(var(--gold), var(--gold)) left center / 7px 7px no-repeat,
+    linear-gradient(var(--gold), var(--gold)) right center / 7px 7px no-repeat;
+  pointer-events: none;
+}
+
+.frame::before {
+  top: -4px;
+}
+
+.frame::after {
+  bottom: -4px;
+}
+
+.chat {
+  display: block;
+  width: 100%;
+  height: min(620px, 72vh);
+  border: 0;
+  background: var(--onyx);
+}
+
+/* ---------- what it does ---------- */
+
+.abilities {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.5fr);
+  gap: clamp(28px, 5vw, 96px);
+  align-items: start;
+  padding: clamp(72px, 8vw, 136px) clamp(20px, 4.1vw, 64px);
+}
+
+.abilities h2,
+.install h2 {
+  font-size: var(--fs-h2);
+  max-width: 17ch;
+}
+
+.abilities h2 em,
+.install h2 em {
+  display: block;
+}
+
+.abilities dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(24px, 4vw, 56px);
+}
+
+.abilities dl > div {
+  padding: 26px 0 30px;
+  border-top: 1px solid var(--line);
+}
+
+.abilities dt {
+  font: 500 var(--fs-h4) / 1.25 var(--serif);
+}
+
+.abilities dd {
+  margin: 10px 0 0;
+  color: var(--muted-2);
+  max-width: 34ch;
+}
+
+/* ---------- install ---------- */
+
+.install {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(28px, 5vw, 96px);
+  align-items: start;
+  padding: clamp(64px, 7vw, 120px) clamp(20px, 4.1vw, 64px);
+  background: linear-gradient(180deg, #110407 0%, #160609 22%, #1a070b 60%, #110407 100%);
+  border-block: 1px solid var(--line-soft);
+}
+
+.install ol {
+  margin: 36px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  display: grid;
+  gap: 26px;
+}
+
+.install li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  column-gap: 14px;
+}
+
+.install li::before {
+  content: counter(step, decimal-leading-zero);
+  grid-row: span 2;
+  font: 500 2.5rem/1 var(--serif);
+  font-variant-numeric: lining-nums;
+  color: var(--gold);
+}
+
+.install li strong {
+  font: 500 var(--fs-h4) / 1.25 var(--serif);
+}
+
+.install li span {
+  color: var(--muted-2);
+}
+
+.code {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.code figcaption {
+  font: 600 var(--fs-eyebrow) / 1.4 var(--sans);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.code pre {
+  margin: 0;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--ivory);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  overflow-x: auto;
+}
+
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  min-height: 54px;
+  padding: 0 28px;
+  border: 1px solid var(--gold);
+  border-radius: var(--radius);
+  color: var(--ivory);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 320ms ease, border-color 320ms ease;
+}
+
+.secondary:hover {
+  border-color: var(--gold-hover);
+  background: rgba(201, 167, 94, 0.08);
+}
+
+.footer {
+  padding: 32px clamp(20px, 4.1vw, 64px) 48px;
+  color: var(--subtle);
+  font-size: var(--fs-small);
+}
+
+@media (max-width: 900px) {
+  .hero,
+  .abilities,
+  .install {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chat {
+    height: 560px;
+  }
+}
+
+@media (max-width: 560px) {
+  .abilities dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .brand span {
+    display: none;
+  }
+
+  .eyebrow {
+    letter-spacing: 0.28em;
+  }
+}

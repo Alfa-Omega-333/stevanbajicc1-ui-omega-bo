@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="sr-Latn"><head><meta charset="utf-8">
+<title>Alfa &amp; Omega · Bot za sajt · Prezentacija</title>
+<meta name="hz:slide-selector" content=".slide">
+<link rel="stylesheet" href="brend.css">
+<style>
+@page { size: 1920px 1080px; margin: 0; }
+body { font-size: 26px; }
+.slide { position: relative; width: 1920px; height: 1080px; padding: 96px 112px 120px; overflow: hidden; page-break-after: always; break-after: page;
+  background: radial-gradient(60% 80% at 92% 0%, rgba(143, 29, 48, 0.3), transparent 62%), linear-gradient(180deg, var(--ink), var(--onyx)); }
+.slide .eyebrow { font-size: 20px; margin-bottom: 30px; }
+.slide h2 { font-size: 84px; }
+.slide h2 em { display: block; }
+.lead { font-size: 30px; line-height: 1.5; color: var(--muted); max-width: 30em; margin-top: 30px; }
+footer { position: absolute; left: 112px; right: 112px; bottom: 48px; display: flex; justify-content: space-between; align-items: center; font-size: 15px; color: var(--subtle); border-top: 1px solid var(--line-soft); padding-top: 20px; }
+footer .pg { font: 500 20px/1 var(--serif); color: var(--gold); letter-spacing: 0.06em; font-variant-numeric: lining-nums; }
+
+.slide:not(.cover):not(.split):not(.wide-shot) { display: flex; flex-direction: column; justify-content: center; }
+.cover { display: flex; flex-direction: column; justify-content: center; padding: 120px 150px; }
+.cover .top { position: absolute; top: 88px; left: 150px; font-size: 20px; }
+.cover h1 { font-size: 148px; line-height: 0.98; margin-left: -0.04em; }
+.cover h1 em { display: block; }
+.cover .lead { font-size: 34px; margin-top: 44px; max-width: 26em; }
+.cover-foot { position: absolute; bottom: 88px; left: 150px; font: 600 18px/1 var(--sans); letter-spacing: 0.34em; text-transform: uppercase; color: var(--gold); }
+.closing h1 { font-size: 176px; }
+.closing h1 em { display: inline; }
+
+.split { display: grid; grid-template-columns: 1.1fr 1fr; gap: 96px; align-items: center; }
+.split .col.center { display: grid; place-items: center; }
+.points { list-style: none; margin: 0; padding: 0; }
+.points li { padding: 34px 0; border-top: 1px solid var(--line); }
+.points li:last-child { border-bottom: 1px solid var(--line); }
+.points h3 { font-size: 40px; line-height: 1.2; }
+.points p { color: var(--muted-2); margin-top: 10px; font-size: 25px; line-height: 1.5; }
+.points.tight { margin-top: 40px; }
+.points.tight li { padding: 22px 0; }
+.points.tight h3 { font-size: 32px; }
+.points.tight p { font-size: 22px; }
+.ticks { list-style: none; padding: 0; margin: 48px 0 0; }
+.ticks li { display: flex; align-items: center; gap: 22px; font: 500 42px/1.3 var(--serif); padding: 20px 0; border-top: 1px solid var(--line); }
+.ticks li::before { content: ""; width: 11px; height: 11px; background: var(--gold); transform: rotate(45deg); flex: none; }
+.note { margin-top: 40px; font-size: 26px; color: var(--gold-light); }
+.shot.phone { width: 470px; height: 760px; }
+.shot.phone.small { width: 296px; height: 607px; }
+.shot.phone.small img { object-fit: contain; }
+
+.wide-shot { display: grid; grid-template-columns: 0.52fr 1.48fr; gap: 64px; align-items: center; }
+.wide-shot .lead { font-size: 26px; }
+.wide-shot h2 { font-size: 76px; }
+.shots { display: flex; gap: 28px; align-items: flex-end; justify-content: flex-end; }
+.shot.desktop { width: 850px; height: 531px; }
+.shot.panel { width: 1120px; height: 708px; }
+
+.grid4 { margin: 64px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 96px; }
+.grid4 > div { padding: 36px 0 40px; border-top: 1px solid var(--line); }
+.grid4 dt { font: 500 42px/1.2 var(--serif); }
+.grid4 dd { margin: 14px 0 0; color: var(--muted-2); font-size: 25px; line-height: 1.5; max-width: 30em; }
+
+.steps { list-style: none; padding: 0; margin: 64px 0 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 44px; }
+.steps li { border-top: 1px solid var(--line); padding-top: 28px; }
+.steps b { display: block; font: 500 78px/1 var(--serif); color: var(--gold); font-variant-numeric: lining-nums; }
+.steps h3 { font-size: 36px; margin-top: 22px; line-height: 1.2; }
+.steps p { color: var(--muted-2); font-size: 22px; line-height: 1.5; margin-top: 12px; }
+.guarantee { display: flex; align-items: center; gap: 20px; margin-top: 56px; padding: 24px 30px; border: 1px solid var(--line); background: var(--graphite); font-size: 25px; color: var(--ivory); }
+
+.prices { display: grid; grid-template-columns: 1.12fr 1fr 1fr; gap: 28px; margin-top: 48px; }
+.prices article { border: 1px solid var(--line-soft); background: var(--graphite); padding: 34px 34px 30px; }
+.prices article.main { border-color: var(--line-strong); background: linear-gradient(180deg, #24080e, #160609); }
+.prices h3 { font-size: 38px; margin-bottom: 22px; }
+.price { display: flex; align-items: baseline; gap: 16px; }
+.price span { font: 500 62px/1.1 var(--serif); font-variant-numeric: lining-nums; }
+.price small { font-size: 19px; color: var(--muted-2); }
+.prices ul { list-style: none; padding: 20px 0 0; margin: 22px 0 0; border-top: 1px solid var(--line-soft); font-size: 20.5px; line-height: 1.45; color: var(--muted); }
+.prices li { display: flex; gap: 14px; padding: 5px 0; }
+.prices li::before { content: ""; width: 7px; height: 7px; margin-top: 0.62em; background: var(--gold); transform: rotate(45deg); flex: none; }
+.fine { margin-top: 26px; font-size: 18px; color: var(--subtle); max-width: 62em; }
+</style></head><body>
+
+<section class="slide cover">
+  <div class="frame"><i></i><i></i><i></i><i></i></div>
+  <div class="brand top"><svg viewBox="6 38 188 152" aria-hidden="true"><defs><linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="180" y2="180"><stop offset="0%" stop-color="#F6E3A8"/><stop offset="22%" stop-color="#D4A955"/><stop offset="45%" stop-color="#8E6424"/><stop offset="62%" stop-color="#E9C77E"/><stop offset="80%" stop-color="#A97C35"/><stop offset="100%" stop-color="#F3DB9C"/></linearGradient></defs><polygon points="20,84 60,52 80,84" fill="url(#g1)"/><g fill="none" stroke="url(#g1)" stroke-linejoin="round" stroke-linecap="round"><polygon points="60,52 140,52 180,84 100,176 20,84" stroke-width="8"/><line x1="20" y1="84" x2="180" y2="84" stroke-width="5"/><polyline points="60,52 80,84 100,52 120,84 140,52" stroke-width="5"/><line x1="80" y1="84" x2="100" y2="176" stroke-width="5"/><line x1="120" y1="84" x2="100" y2="176" stroke-width="5"/></g></svg><span class="wordmark">Alfa &amp; Omega</span></div>
+  <div class="cover-main">
+    <p class="eyebrow">Bot za sajt lokalne firme</p>
+    <h1>Kupac piše u 21:47.<em>Bot odgovara odmah.</em></h1>
+    <p class="lead">Sajt sa botom koji zna vaše usluge, cene i radno vreme, i upite šalje pravo vama.</p>
+  </div>
+  <p class="cover-foot">Marketing agencija za lokalne firme</p>
+</section>
+<section class="slide split">
+  <div class="col">
+    <p class="eyebrow">Problem</p>
+    <h2>Odgovorili ste u 9:15.<em>Do tada je već naručio kod drugog.</em></h2>
+    <p class="lead">Ne zato što je drugi bolji. Zato što je odgovorio.</p>
+  </div>
+  <div class="col">
+    <ul class="points">
+      <li><h3>Vaš lokal radi do 22h</h3><p>Telefon kupca radi do ponoći. Pitanje stiže kad vama ne odgovara da odgovorite.</p></li>
+      <li><h3>Poruke ostaju bez odgovora</h3><p>Posle radnog vremena niko ne odgovara, a kupac do jutra već naruči kod drugog.</p></li>
+      <li><h3>Ista pitanja, svaki dan</h3><p>Koliko košta, kada radite, gde ste. Odgovor postoji, samo ga niko ne daje u tom trenutku.</p></li>
+    </ul>
+  </div>
+  <footer><div class="brand"><svg viewBox="6 38 188 152" aria-hidden="true"><defs><linearGradient id="g4" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="180" y2="180"><stop offset="0%" stop-color="#F6E3A8"/><stop offset="22%" stop-color="#D4A955"/><stop offset="45%" stop-color="#8E6424"/><stop offset="62%" stop-color="#E9C77E"/><stop offset="80%" stop-color="#A97C35"/><stop offset="100%" stop-color="#F3DB9C"/></linearGradient></defs><polygon points="20,84 60,52 80,84" fill="url(#g4)"/><g fill="none" stroke="url(#g4)" stroke-linejoin="round" stroke-linecap="round"><polygon points="60,52 140,52 180,84 100,176 20,84" stroke-width="8"/><line x1="20" y1="84" x2="180" y2="84" stroke-width="5"/><polyline points="60,52 80,84 100,52 120,84 140,52" stroke-width="5"/><line x1="80" y1="84" x2="100" y2="176" stroke-width="5"/><line x1="120" y1="84" x2="100" y2="176" stroke-width="5"/></g></svg><span class="wordmark">Alfa &amp; Omega</span></div><span class="pg">02 / 10</span></footer>
+</section>
+<section class="slide split">
+  <div class="col">
+    <p class="eyebrow">Rešenje</p>
+    <h2>Bot na vašem sajtu<em>odgovara odmah.</em></h2>
+    <ul class="ticks">
+      <li>Radno vreme i cene</li>
+      <li>Najčešća pitanja kupaca</li>
+      <li>Upit stiže pravo vama</li>
+    </ul>
+    <p class="note">Ujutru vas čekaju upiti, ne propuštene poruke.</p>
+  </div>
+  <div class="col center"><div class="shot phone"><img src="slike/bot-cena.png" alt=""></div></div>
+  <footer><div class="brand"><svg viewBox="6 38 188 152" aria-hidden="true"><defs><linearGradient id="g5" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="180" y2="180"><stop offset="0%" stop-color="#F6E3A8"/><stop offset="22%" stop-color="#D4A955"/><stop offset="45%" stop-color="#8E6424"/><stop offset="62%" stop-color="#E9C77E"/><stop offset="80%" stop-color="#A97C35"/><stop offset="100%" stop-color="#F3DB9C"/></linearGradient></defs><polygon points="20,84 60,52 80,84" fill="url(#g5)"/><g fill="none" stroke="url(#g5)" stroke-linejoin="round" stroke-linecap="round"><polygon points="60,52 140,52 180,84 100,176 20,84" stroke-width="8"/><line x1="20" y1="84" x2="180" y2="84" stroke-width="5"/><polyline points="60,52 80,84 100,52 120,84 140,52" stroke-width="5"/><line x1="80" y1="84" x2="100" y2="176" stroke-width="5"/><line x1="120" y1="84" x2="100" y2="176" stroke-width="5"/></g></svg><span class="wordmark">Alfa &amp; Omega</span></div><span class="pg">03 / 10</span></footer>
+</section>
+<section class="slide wide-shot">
+  <div class="head">
+    <p class="eyebrow">Na vašem sajtu</p>
+    <h2>U bojama <em>vašeg brenda.</em></h2>
+    <p class="lead">Dugme u uglu, prozor koji se otvara na dodir. Na telefonu zauzima ceo ekran. Ovo je primer za izmišljeni salon.</p>
+  </div>
+  <div class="shots">
+    <div class="shot desktop"><img src="slike/klijent-odgovor.png" alt=""></div>
+    <div class="shot phone small"><img src="slike/telefon-termin.png" alt=""></div>
+  </div>
+  <footer><div class="brand"><svg viewBox="6 38 188 152" aria-hidden="true"><defs><linearGradient id="g6" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="180" y2="180"><stop offset="0%" stop-color="#F6E3A8"/><stop offset="22%" stop-color="#D4A955"/><stop offset="45%" stop-color="#8E6424"/><stop offset="62%" stop-color="#E9C77E"/><stop offset="80%" stop-color="#A97C35"/><stop offset="100%" stop-color="#F3DB9C"/></linearGradient></defs><polygon points="20,84 60,52 80,84" fill="url(#g6)"/><g fill="none" stroke="url(#g6)" stroke-linejoin="round" stroke-linecap="round"><polygon points="60,52 140,52 180,84 100,176 20,84" stroke-width="8"/><line x1="20" y1="84" x2="180" y2="84" stroke-width="5"/><polyline points="60,52 80,84 100,52 120,84 140,52" stroke-width="5"/><line x1="80" y1="84" x2="100" y2="176" stroke-width="5"/><line x1="120" y1="84" x2="100" y2="176" stroke-width="5"/></g></svg><span class="wordmark">Alfa &amp; Omega</span></div><span class="pg">04 / 10</span></footer>
+</section>
+<section class="slide">
+  <p class="eyebrow">Šta radi</p>
+  <h2>Četiri stvari, <em>svaki put isto.</em></h2>
+  <dl class="grid4">
+    <div><dt>Zna vaše usluge, cene i radno vreme</dt><dd>Odgovara samo iz sadržaja koji ste vi odobrili. Uz odgovor stoji odakle je podatak.</dd></div>
+    <div><dt>Upit stiže pravo vama</dt><dd>Porudžbina, rezervacija ili pitanje za ponudu idu kroz kratku formu, uz saglasnost kupca. Vama stiže mejl.</dd></div>
+    <div><dt>Ne obećava ono što vi niste</dt><dd>Svaka rečenica se proverava pre prikaza. Cena ili popust kojih nema u vašem sadržaju ne prolaze.</dd></div>
+    <div><dt>Kad ne zna, prosleđuje vama</dt><dd>Kaže da nema taj podatak, ponudi vaš kontakt i zabeleži pitanje, pa vidite šta treba dopisati.</dd></div>
+  </dl>
+  <footer><div class="brand"><svg viewBox="6 38 188 152" aria-hidden="true"><defs><linearGradient id="g7" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="180" y2="180"><stop offset="0%" stop-color="#F6E3A8"/><stop offset="22%" stop-color="#D4A955"/><stop offset="45%" stop-color="#8E6424"/><stop offset="62%" stop-color="#E9C77E"/><stop offset="80%" stop-color="#A97C35"/><stop offset="100%" stop-color="#F3DB9C"/></linearGradient></defs><polygon points="20,84 60,52 80,84" fill="url(#g7)"/><g fill="none" stroke="url(#g7)" stroke-linejoin="round" stroke-linecap="round"><polygon points="60,52 140,52 180,84 100,176 20,84" stroke-width="8"/><line x1="20" y1="84" x2="180" y2="84" stroke-width="5"/><polyline points="60,52 80,84 100,52 120,84 140,52" stroke-width="5"/><line x1="80" y1="84" x2="100" y2="176" stroke-width="5"/><line x1="120" y1="84" x2="100" y2="176" stroke-width="5"/></g></svg><span class="wordmark">Alfa &amp; Omega</span></div><span class="pg">05 / 10</span></footer>
+</section>
+<section class="slide split">
+  <div class="col">
+    <p class="eyebrow">Sigurnost</p>
+    <h2>Bot koji ne može<em>da vas obaveže.</em></h2>
+    <ul class="points tight">
+      <li><h3>Provera pre prikaza</h3><p>Rečenica sa cenom, popustom ili obećanjem kojih nema u vašem sadržaju zamenjuje se ponudom za razgovor sa vama.</p></li>
+      <li><h3>Pravila se ne menjaju iz četa</h3><p>Pokušaj da mu se „promene uputstva“ beleži se i vidite ga u panelu.</p></li>
+      <li><h3>Jasno je da je AI</h3><p>Na početku svakog razgovora piše da kupac razgovara sa AI asistentom.</p></li>
+    </ul>
+  </div>
+  <div class="col center"><div class="shot phone"><img src="slike/bot-zastita.png" alt=""></div></div>
+  <footer><div class="brand"><svg viewBox="6 38 188 152" aria-hidden="true"><defs><linearGradient id="g8" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="180" y2="180"><stop offset="0%" stop-color="#F6E3A8"/><stop offset="22%" stop-color="#D4A955"/><stop offset="45%" stop-color="#8E6424"/><stop offset="62%" stop-color="#E9C77E"/><stop offset="80%" stop-color="#A97C35"/><stop offset="100%" stop-color="#F3DB9C"/></linearGradient></defs><polygon points="20,84 60,52 80,84" fill="url(#g8)"/><g fill="none" stroke="url(#g8)" stroke-linejoin="round" stroke-linecap="round"><polygon points="60,52 140,52 180,84 100,176 20,84" stroke-width="8"/><line x1="20" y1="84" x2="180" y2="84" stroke-width="5"/><polyline points="60,52 80,84 100,52 120,84 140,52" stroke-width="5"/><line x1="80" y1="84" x2="100" y2="176" stroke-width="5"/><line x1="120" y1="84" x2="100" y2="176" stroke-width="5"/></g></svg><span class="wordmark">Alfa &amp; Omega</span></div><span class="pg">06 / 10</span></footer>
+</section>
+<section class="slide wide-shot">
+  <div class="head">
+    <p class="eyebrow">Panel</p>
+    <h2>Vidite <em>svaki razgovor.</em></h2>
+    <p class="lead">Kontakti, pitanja na koja bot nije imao odgovor, zaustavljeni odgovori i mesečna potrošnja, na jednom mestu.</p>
+  </div>
+  <div class="shots"><div class="shot panel"><img src="slike/panel-pregled.png" alt=""></div></div>
+  <footer><div class="brand"><svg viewBox="6 38 188 152" aria-hidden="true"><defs><linearGradient id="g9" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="180" y2="180"><stop offset="0%" stop-color="#F6E3A8"/><stop offset="22%" stop-color="#D4A955"/><stop offset="45%" stop-color="#8E6424"/><stop offset="62%" stop-color="#E9C77E"/><stop offset="80%" stop-color="#A97C35"/><stop offset="100%" stop-color="#F3DB9C"/></linearGradient></defs><polygon points="20,84 60,52 80,84" fill="url(#g9)"/><g fill="none" stroke="url(#g9)" stroke-linejoin="round" stroke-linecap="round"><polygon points="60,52 140,52 180,84 100,176 20,84" stroke-width="8"/><line x1="20" y1="84" x2="180" y2="84" stroke-width="5"/><polyline points="60,52 80,84 100,52 120,84 140,52" stroke-width="5"/><line x1="80" y1="84" x2="100" y2="176" stroke-width="5"/><line x1="120" y1="84" x2="100" y2="176" stroke-width="5"/></g></svg><span class="wordmark">Alfa &amp; Omega</span></div><span class="pg">07 / 10</span></footer>
+</section>
+<section class="slide">
+  <p class="eyebrow">Kako radimo</p>
+  <h2>Od prvog razgovora <em>do prvog kupca.</em></h2>
+  <ol class="steps">
+    <li><b>01</b><h3>Razgovor</h3><p>Petnaest minuta. Kažete nam čime se bavite i šta vam treba.</p></li>
+    <li><b>02</b><h3>Demo pre dogovora</h3><p>Napravimo primer vašeg sajta na vašem sadržaju. Vidite ga pre nego što bilo šta platite.</p></li>
+    <li><b>03</b><h3>Pokretanje za 7 dana</h3><p>Sajt i bot su na internetu za 7 dana od kada dobijemo vaš tekst, slike i kontakt podatke.</p></li>
+    <li><b>04</b><h3>Rast svakog meseca</h3><p>Brinemo o sajtu i botu. Zavisno od paketa, tu su i objave, rilsovi i izveštaj na jednoj strani.</p></li>
+  </ol>
+  <p class="guarantee"><span class="gem"></span>Garancija od 7 dana: ako sajt nije gotov za 7 dana od kada dobijemo materijal, prvi mesec ne plaćate.</p>
+  <footer><div class="brand"><svg viewBox="6 38 188 152" aria-hidden="true"><defs><linearGradient id="g10" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="180" y2="180"><stop offset="0%" stop-color="#F6E3A8"/><stop offset="22%" stop-color="#D4A955"/><stop offset="45%" stop-color="#8E6424"/><stop offset="62%" stop-color="#E9C77E"/><stop offset="80%" stop-color="#A97C35"/><stop offset="100%" stop-color="#F3DB9C"/></linearGradient></defs><polygon points="20,84 60,52 80,84" fill="url(#g10)"/><g fill="none" stroke="url(#g10)" stroke-linejoin="round" stroke-linecap="round"><polygon points="60,52 140,52 180,84 100,176 20,84" stroke-width="8"/><line x1="20" y1="84" x2="180" y2="84" stroke-width="5"/><polyline points="60,52 80,84 100,52 120,84 140,52" stroke-width="5"/><line x1="80" y1="84" x2="100" y2="176" stroke-width="5"/><line x1="120" y1="84" x2="100" y2="176" stroke-width="5"/></g></svg><span class="wordmark">Alfa &amp; Omega</span></div><span class="pg">08 / 10</span></footer>
+</section>
+<section class="slide">
+  <p class="eyebrow">Cene</p>
+  <h2>Jasne cene. <em>Bez iznenađenja.</em></h2>
+  <div class="prices">
+    <article class="main">
+      <h3>Sajt sa botom</h3>
+      <p class="price"><span class="metal">490 €</span><small>jednokratno, za izradu</small></p>
+      <p class="price"><span class="metal">49 €</span><small>mesečno</small></p>
+      <ul><li>Sajt koji se lepo vidi na telefonu</li><li>Bot koji zna vaše usluge, cene i radno vreme</li><li>Porudžbine, rezervacije i upiti stižu vam odmah</li><li>Domen, hosting i održavanje</li><li>Sitne izmene teksta i cena svakog meseca</li></ul>
+    </article>
+    <article>
+      <h3>Sajt, bot i Instagram</h3>
+      <p class="price"><span class="metal">490 €</span><small>jednokratno, za izradu</small></p>
+      <p class="price"><span class="metal">290 €</span><small>mesečno</small></p>
+      <ul><li>Sve iz paketa Sajt sa botom</li><li>12 Instagram objava mesečno</li><li>Google profil, QR kartice i odgovori na recenzije</li><li>Izveštaj na jednoj strani svakog meseca</li></ul>
+    </article>
+    <article>
+      <h3>Sve na jednom mestu</h3>
+      <p class="price"><span class="metal">490 €</span><small>jednokratno, za izradu</small></p>
+      <p class="price"><span class="metal">490 €</span><small>mesečno</small></p>
+      <ul><li>Sve iz paketa Sajt, bot i Instagram</li><li>4 rilsa mesečno: montaža i titlovi</li><li>Uputstvo kako da snimite telefonom</li></ul>
+    </article>
+  </div>
+  <p class="fine">Cene su u evrima, a plaćate u dinarima po srednjem kursu NBS na dan uplate. Bot na Viberu je dodatak, a Viber ga naplaćuje posebno, po svom cenovniku.</p>
+  <footer><div class="brand"><svg viewBox="6 38 188 152" aria-hidden="true"><defs><linearGradient id="g11" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="180" y2="180"><stop offset="0%" stop-color="#F6E3A8"/><stop offset="22%" stop-color="#D4A955"/><stop offset="45%" stop-color="#8E6424"/><stop offset="62%" stop-color="#E9C77E"/><stop offset="80%" stop-color="#A97C35"/><stop offset="100%" stop-color="#F3DB9C"/></linearGradient></defs><polygon points="20,84 60,52 80,84" fill="url(#g11)"/><g fill="none" stroke="url(#g11)" stroke-linejoin="round" stroke-linecap="round"><polygon points="60,52 140,52 180,84 100,176 20,84" stroke-width="8"/><line x1="20" y1="84" x2="180" y2="84" stroke-width="5"/><polyline points="60,52 80,84 100,52 120,84 140,52" stroke-width="5"/><line x1="80" y1="84" x2="100" y2="176" stroke-width="5"/><line x1="120" y1="84" x2="100" y2="176" stroke-width="5"/></g></svg><span class="wordmark">Alfa &amp; Omega</span></div><span class="pg">09 / 10</span></footer>
+</section>
+<section class="slide cover closing">
+  <div class="frame"><i></i><i></i><i></i><i></i></div>
+  <div class="brand top"><svg viewBox="6 38 188 152" aria-hidden="true"><defs><linearGradient id="g2" gradientUnits="userSpaceOnUse" x1="20" y1="40" x2="180" y2="180"><stop offset="0%" stop-color="#F6E3A8"/><stop offset="22%" stop-color="#D4A955"/><stop offset="45%" stop-color="#8E6424"/><stop offset="62%" stop-color="#E9C77E"/><stop offset="80%" stop-color="#A97C35"/><stop offset="100%" stop-color="#F3DB9C"/></linearGradient></defs><polygon points="20,84 60,52 80,84" fill="url(#g2)"/><g fill="none" stroke="url(#g2)" stroke-linejoin="round" stroke-linecap="round"><polygon points="60,52 140,52 180,84 100,176 20,84" stroke-width="8"/><line x1="20" y1="84" x2="180" y2="84" stroke-width="5"/><polyline points="60,52 80,84 100,52 120,84 140,52" stroke-width="5"/><line x1="80" y1="84" x2="100" y2="176" stroke-width="5"/><line x1="120" y1="84" x2="100" y2="176" stroke-width="5"/></g></svg><span class="wordmark">Alfa &amp; Omega</span></div>
+  <div class="cover-main">
+    <p class="eyebrow">Sledeći korak</p>
+    <h1>Pišite nam <em>DEMO.</em></h1>
+    <p class="lead">Pravimo primer vašeg sajta pre nego što bilo šta platite.</p>
+  </div>
+  <p class="cover-foot">Viber i telefon +381 62 962 7843 · alfaomegaaa333@gmail.com · Instagram alfaomegamarketingagency</p>
+</section>
+</body></html>

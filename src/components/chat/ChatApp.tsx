@@ -1,0 +1,534 @@
+'use client';
+
+import { useChat } from '@ai-sdk/react';
+import { DefaultChatTransport } from 'ai';
+import { type CSSProperties, type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import type { PublicBot } from '@/lib/bot/handler';
+import type { OmegaUIMessage } from '@/lib/bot/respond';
+import { readableOn, safeColor } from './color';
+import { LeadForm, type LeadFormInput } from './LeadForm';
+import { BrandMark } from './BrandMark';
+import { citedIds, RichText, type SourceItem } from './rich-text';
+import { STRINGS, type Strings } from './strings';
+import { useSpeechInput } from './useSpeechInput';
+import styles from './chat.module.css';
+
+type Mode = 'panel' | 'inline';
+type Session = { bot: PublicBot; conversationId: string; messages: OmegaUIMessage[] };
+type LoadedSession = Session & { visitorId: string };
+type LoadState = { status: 'loading' } | { status: 'error'; code: string } | { status: 'ready'; session: LoadedSession };
+
+const VISITOR_KEY = 'omega:visitor';
+
+function newVisitorId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  return 'v_' + Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
+}
+
+/** The id that lets a returning visitor see their earlier conversation. */
+function visitorId(): string {
+  try {
+    const stored = localStorage.getItem(VISITOR_KEY);
+    if (stored && /^[A-Za-z0-9_-]{16,64}$/.test(stored)) return stored;
+    const fresh = newVisitorId();
+    localStorage.setItem(VISITOR_KEY, fresh);
+    return fresh;
+  } catch {
+    // Storage can be blocked; the chat still works, it just will not be remembered.
+    return newVisitorId();
+  }
+}
+
+function hostOrigin(): string | null {
+  const fromQuery = new URLSearchParams(location.search).get('host');
+  if (fromQuery) return fromQuery;
+  if (window.parent === window) return location.origin;
+  try {
+    return document.referrer ? new URL(document.referrer).origin : null;
+  } catch {
+    return null;
+  }
+}
+
+function postToHost(message: Record<string, unknown>) {
+  if (window.parent !== window) window.parent.postMessage({ source: 'omega', ...message }, '*');
+}
+
+function errorCode(error: Error | undefined): string | null {
+  if (!error) return null;
+  try {
+    return (JSON.parse(error.message) as { error?: string }).error ?? 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
+
+export function ChatApp({ botId, mode }: { botId: string; mode: Mode }) {
+  const [state, setState] = useState<LoadState>({ status: 'loading' });
+  // Bumped when the visitor asks for a new conversation.
+  const [round, setRound] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    const visitor = visitorId();
+    fetch('/api/session', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        botId,
+        visitorId: visitor,
+        parentOrigin: hostOrigin(),
+        pageUrl: document.referrer || null,
+        fresh: round > 0,
+      }),
+    })
+      .then(async (response) => {
+        const body = await response.json();
+        if (cancelled) return;
+        if (!response.ok) setState({ status: 'error', code: body.error ?? 'unknown' });
+        else setState({ status: 'ready', session: { ...(body as Session), visitorId: visitor } });
+      })
+      .catch(() => !cancelled && setState({ status: 'error', code: 'network' }));
+    return () => {
+      cancelled = true;
+    };
+  }, [botId, round]);
+
+  if (state.status === 'loading') {
+    return (
+      <div className={styles.shell} data-mode={mode}>
+        <p className={styles.notice}>{STRINGS.sr.loading}</p>
+      </div>
+    );
+  }
+  if (state.status === 'error') {
+    const t = STRINGS.sr;
+    const text =
+      state.code === 'origin_not_allowed' ? t.errorOrigin : state.code === 'bot_not_found' ? t.errorNotFound : t.errorUnavailable;
+    return (
+      <div className={styles.shell} data-mode={mode}>
+        <p className={styles.notice} role="alert">
+          {text}
+        </p>
+      </div>
+    );
+  }
+  return (
+    <Chat
+      key={state.session.conversationId}
+      session={state.session}
+      mode={mode}
+      onNewConversation={() => setRound((n) => n + 1)}
+    />
+  );
+}
+
+/** After the visitor answers a form, the conversation continues on its own. */
+function formJustAnswered({ messages }: { messages: OmegaUIMessage[] }): boolean {
+  const last = messages.at(-1);
+  if (!last || last.role !== 'assistant') return false;
+  const stepStart = last.parts.map((p) => p.type).lastIndexOf('step-start');
+  return last.parts
+    .slice(stepStart + 1)
+    .some((p) => p.type === 'tool-open_form' && p.state === 'output-available');
+}
+
+function Chat({
+  session,
+  mode,
+  onNewConversation,
+}: {
+  session: LoadedSession;
+  mode: Mode;
+  onNewConversation: () => void;
+}) {
+  const { bot, conversationId, visitorId } = session;
+  const t = STRINGS[bot.language];
+  const accent = safeColor(bot.accentColor);
+  const [input, setInput] = useState('');
+  const logRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const pendingAsk = useRef<string | null>(null);
+
+  const transport = useMemo(
+    () =>
+      new DefaultChatTransport<OmegaUIMessage>({
+        api: '/api/chat',
+        prepareSendMessagesRequest: ({ messages }) => ({
+          body: { botId: bot.id, visitorId, conversationId, message: messages[messages.length - 1] },
+        }),
+      }),
+    [bot.id, visitorId, conversationId],
+  );
+
+  const { messages, sendMessage, status, error, addToolOutput, clearError, stop } = useChat<OmegaUIMessage>({
+    id: conversationId,
+    messages: session.messages,
+    transport,
+    sendAutomaticallyWhen: formJustAnswered,
+  });
+
+  const busy = status === 'submitted' || status === 'streaming';
+  const last = messages.at(-1);
+  const waitingForFirstWord =
+    status === 'submitted' ||
+    (status === 'streaming' && !last?.parts.some((p) => p.type === 'text' && p.text.length > 0) && last?.role === 'assistant');
+
+  const send = (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed || busy) return;
+    clearError();
+    void sendMessage({ text: trimmed.slice(0, 2000) });
+    setInput('');
+  };
+  // The listener for the host page is attached once; it always calls the newest send.
+  const sendRef = useRef(send);
+  useEffect(() => {
+    sendRef.current = send;
+  });
+
+  const speech = useSpeechInput(bot.language === 'en' ? 'en-US' : 'sr-RS', setInput);
+
+  // When the visitor sends a message, bring it to the top of the view and leave
+  // it there: the answer is read from its first line, not chased to its last.
+  const lastQuestionId = [...messages].reverse().find((m) => m.role === 'user')?.id;
+  useEffect(() => {
+    const log = logRef.current;
+    if (!log || !lastQuestionId) return;
+    const target = log.querySelector<HTMLElement>(`[data-message="${lastQuestionId}"]`);
+    if (target) log.scrollTop = target.offsetTop - log.offsetTop - 12;
+  }, [lastQuestionId]);
+
+  // A form that appears is shown from its top, not its last field.
+  const hasOpenForm = last?.role === 'assistant' && last.parts.some((p) => p.type === 'tool-open_form' && p.state === 'input-available');
+  useEffect(() => {
+    const log = logRef.current;
+    const form = hasOpenForm ? log?.querySelector('form') : null;
+    if (log && form) log.scrollTop = form.offsetTop - log.offsetTop - 12;
+  }, [hasOpenForm]);
+
+  // Grow the input with its text, up to a few lines.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+  }, [input]);
+
+  // Messages from the page that hosts the widget.
+  useEffect(() => {
+    postToHost({ type: 'ready' });
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== window.parent || event.data?.source !== 'omega-host') return;
+      if (event.data.type === 'open') inputRef.current?.focus();
+      if (event.data.type === 'ask' && typeof event.data.text === 'string') {
+        pendingAsk.current = typeof event.data.requestId === 'string' ? event.data.requestId : '';
+        sendRef.current(event.data.text);
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
+
+  // Tell the host page when an answer has arrived (for the unread dot and for page tools).
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    if (wasBusy.current && !busy && last?.role === 'assistant') {
+      const text = last.parts.flatMap((p) => (p.type === 'text' ? [p.text] : [])).join('\n');
+      postToHost({ type: 'answer', text, requestId: pendingAsk.current });
+      pendingAsk.current = null;
+    }
+    wasBusy.current = busy;
+  }, [busy, last]);
+
+  const submitLead = async (toolCallId: string, lead: LeadFormInput): Promise<boolean> => {
+    const response = await fetch('/api/leads', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ botId: bot.id, visitorId, conversationId, ...lead, consent: true }),
+    }).catch(() => null);
+    if (!response?.ok) return false;
+    void addToolOutput({ tool: 'open_form', toolCallId, output: { status: 'sent', name: lead.name } });
+    return true;
+  };
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    send(input);
+  };
+
+  const code = errorCode(error);
+  const errorText = code === 'too_many_requests' ? t.errorRate : code === 'model_not_configured' ? t.errorUnavailable : t.errorGeneric;
+  const onAccent = readableOn(accent);
+  const accentIsDark = onAccent === '#ffffff';
+  const style = {
+    '--accent': accent,
+    '--on-accent': onAccent,
+    // The accent as a text colour: it must stand out against the panel behind it.
+    '--accent-ink': bot.theme === 'dark' ? (accentIsDark ? '#efe6d2' : accent) : accentIsDark ? accent : '#14171a',
+  } as CSSProperties;
+
+  // Questions the visitor has not asked yet, offered again after each answer.
+  const asked = new Set(messages.filter((m) => m.role === 'user').flatMap((m) => m.parts.flatMap((p) => (p.type === 'text' ? [p.text] : []))));
+  const lastIsPlainAnswer =
+    last?.role === 'assistant' && !last.parts.some((p) => p.type === 'tool-open_form' || p.type === 'tool-show_options');
+  const followUps = !busy && !error && lastIsPlainAnswer ? bot.suggestions.filter((s) => !asked.has(s)).slice(0, 3) : [];
+
+  return (
+    <div className={styles.shell} data-mode={mode} data-theme={bot.theme} style={style}>
+      <header className={styles.header}>
+        <span className={styles.mark}>
+          <BrandMark size={26} metal={bot.theme === 'dark'} />
+        </span>
+        <div className={styles.identity}>
+          <strong>{bot.name}</strong>
+          <span>{bot.businessName}</span>
+        </div>
+        {messages.length > 0 && (
+          <button type="button" className={styles.close} aria-label={t.newConversation} title={t.newConversation} onClick={onNewConversation}>
+            <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+          </button>
+        )}
+        {mode === 'panel' && (
+          <button type="button" className={styles.close} aria-label={t.close} onClick={() => postToHost({ type: 'close' })}>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </button>
+        )}
+      </header>
+
+      <div className={styles.log} ref={logRef} role="log" aria-live="polite" aria-relevant="additions" aria-busy={busy}>
+        <p className={styles.disclosure}>{t.disclosure(bot.businessName)}</p>
+
+        {bot.greeting && (
+          <div className={styles.answer}>
+            <p>{bot.greeting}</p>
+          </div>
+        )}
+
+        {messages.length === 0 && bot.suggestions.length > 0 && (
+          <div className={styles.options}>
+            {bot.suggestions.map((suggestion) => (
+              <button key={suggestion} type="button" onClick={() => send(suggestion)} disabled={busy}>
+                {suggestion}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {messages.map((message, index) => (
+          <Message
+            key={message.id}
+            message={message}
+            isLast={index === messages.length - 1}
+            busy={busy}
+            t={t}
+            privacyUrl={bot.privacyUrl}
+            onPick={send}
+            onLead={submitLead}
+            onCancelForm={(toolCallId) =>
+              void addToolOutput({ tool: 'open_form', toolCallId, output: { status: 'cancelled' } })
+            }
+          />
+        ))}
+
+        {waitingForFirstWord && (
+          <div className={styles.typing} aria-label={t.thinking}>
+            <span />
+            <span />
+            <span />
+          </div>
+        )}
+
+        {error && (
+          <div className={styles.error} role="alert">
+            <p>{errorText}</p>
+          </div>
+        )}
+
+        {followUps.length > 0 && (
+          <div className={styles.options} data-kind="follow-up">
+            {followUps.map((suggestion) => (
+              <button key={suggestion} type="button" onClick={() => send(suggestion)}>
+                {suggestion}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <form className={styles.composer} onSubmit={onSubmit}>
+        <label className={styles.srOnly} htmlFor="omega-input">
+          {t.placeholder}
+        </label>
+        <textarea
+          id="omega-input"
+          ref={inputRef}
+          rows={1}
+          maxLength={2000}
+          value={input}
+          placeholder={speech.listening ? t.listening : t.placeholder}
+          onChange={(event) => setInput(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              send(input);
+            }
+          }}
+        />
+        {speech.supported && (
+          <button
+            type="button"
+            className={styles.iconButton}
+            data-active={speech.listening}
+            aria-label={speech.listening ? t.stopSpeaking : t.speak}
+            aria-pressed={speech.listening}
+            onClick={speech.toggle}
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
+              <path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none" />
+            </svg>
+          </button>
+        )}
+        {busy ? (
+          <button type="button" className={styles.send} aria-label={t.stop} onClick={() => void stop()}>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" />
+            </svg>
+          </button>
+        ) : (
+          <button type="submit" className={styles.send} aria-label={t.send} disabled={!input.trim()}>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M5 12h13M12.5 6l6 6-6 6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            </svg>
+          </button>
+        )}
+      </form>
+
+      <p className={styles.footer}>{bot.demo ? t.demo : t.caution}</p>
+    </div>
+  );
+}
+
+type MessageProps = {
+  message: OmegaUIMessage;
+  isLast: boolean;
+  busy: boolean;
+  t: Strings;
+  privacyUrl: string | null;
+  onPick: (text: string) => void;
+  onLead: (toolCallId: string, lead: LeadFormInput) => Promise<boolean>;
+  onCancelForm: (toolCallId: string) => void;
+};
+
+function Message({ message, isLast, busy, t, privacyUrl, onPick, onLead, onCancelForm }: MessageProps) {
+  if (message.role === 'user') {
+    const text = message.parts.flatMap((p) => (p.type === 'text' ? [p.text] : [])).join('\n');
+    return (
+      <p className={styles.question} data-message={message.id}>
+        {text}
+      </p>
+    );
+  }
+
+  const sources: SourceItem[] = message.parts.flatMap((p) => (p.type === 'data-sources' ? p.data.items : []));
+  const allText = message.parts.flatMap((p) => (p.type === 'text' ? [p.text] : [])).join('\n');
+  const order = citedIds(allText, sources);
+
+  return (
+    <div className={styles.answer}>
+      {message.parts.map((part, index) => {
+        switch (part.type) {
+          case 'text':
+            return part.text ? <RichText key={index} text={part.text} order={order} /> : null;
+
+          case 'tool-search_knowledge':
+            return part.state === 'input-available' || part.state === 'input-streaming' ? (
+              <p key={index} className={styles.status}>
+                {t.searching}
+              </p>
+            ) : null;
+
+          case 'tool-show_options':
+            if (!part.input?.options) return null;
+            return (
+              <div key={index} className={styles.options}>
+                {part.input.options.map((option) =>
+                  option ? (
+                    <button key={option} type="button" disabled={!isLast || busy} onClick={() => onPick(option)}>
+                      {option}
+                    </button>
+                  ) : null,
+                )}
+              </div>
+            );
+
+          case 'tool-open_form': {
+            if (part.state === 'output-available') {
+              return (
+                <p key={index} className={styles.status}>
+                  {part.output.status === 'sent' ? t.formSent(part.output.name) : t.formClosed}
+                </p>
+              );
+            }
+            if (part.state !== 'input-available') return null;
+            if (!isLast) {
+              return (
+                <p key={index} className={styles.status}>
+                  {t.formClosed}
+                </p>
+              );
+            }
+            return (
+              <LeadForm
+                key={index}
+                kind={part.input.kind}
+                reason={part.input.reason}
+                service={part.input.service}
+                t={t}
+                privacyUrl={privacyUrl}
+                onSubmit={(lead) => onLead(part.toolCallId, lead)}
+                onCancel={() => onCancelForm(part.toolCallId)}
+              />
+            );
+          }
+
+          case 'tool-handoff_to_human':
+            return part.state === 'output-available' ? (
+              <p key={index} className={styles.status} data-kind="handoff">
+                {t.teamNotified}
+              </p>
+            ) : null;
+
+          default:
+            return null;
+        }
+      })}
+
+      {order.length > 0 && (
+        <ol className={styles.sources} aria-label={t.sources}>
+          {order.map((id, position) => {
+            const source = sources.find((s) => s.id === id)!;
+            return (
+              <li key={id}>
+                <span>{position + 1}</span>
+                {source.url ? (
+                  <a href={source.url} target="_blank" rel="noopener noreferrer">
+                    {source.title}
+                  </a>
+                ) : (
+                  source.title
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </div>
+  );
+}

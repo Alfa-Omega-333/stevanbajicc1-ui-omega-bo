@@ -1,0 +1,44 @@
+/* Alfa & Omega: isti tokeni kao na sajtu agencije. */
+@font-face { font-family: "Playfair Display Variable"; font-style: normal; font-weight: 400 900; src: url(fonts/playfair-display-latin-ext-wght-normal.woff2) format("woff2-variations"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Playfair Display Variable"; font-style: normal; font-weight: 400 900; src: url(fonts/playfair-display-latin-wght-normal.woff2) format("woff2-variations"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Playfair Display Variable"; font-style: italic; font-weight: 400 900; src: url(fonts/playfair-display-latin-ext-wght-italic.woff2) format("woff2-variations"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Playfair Display Variable"; font-style: italic; font-weight: 400 900; src: url(fonts/playfair-display-latin-wght-italic.woff2) format("woff2-variations"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Manrope Variable"; font-style: normal; font-weight: 200 800; src: url(fonts/manrope-latin-ext-wght-normal.woff2) format("woff2-variations"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Manrope Variable"; font-style: normal; font-weight: 200 800; src: url(fonts/manrope-latin-wght-normal.woff2) format("woff2-variations"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+:root {
+  --ink: #050505; --onyx: #0b0b0c; --graphite: #141416;
+  --bordo-900: #24080e; --bordo-800: #3a0c15; --rubin: #8f1d30; --ember: #c42a40;
+  --gold: #c9a75e; --gold-light: #d4b06a; --gold-deep: #b8954c;
+  --metal: linear-gradient(135deg, #f6e3a8 0%, #d4a955 22%, #8e6424 45%, #e9c77e 62%, #a97c35 80%, #f3db9c 100%);
+  --metal-soft: linear-gradient(180deg, #dcbc77 0%, #c9a75e 52%, #b8954c 100%);
+  --ivory: #efe6d2; --muted: #cfc6b2; --muted-2: #b9b09c; --subtle: #8c8778;
+  --line: rgba(201, 167, 94, 0.3); --line-soft: rgba(201, 167, 94, 0.16); --line-strong: rgba(201, 167, 94, 0.55);
+  --serif: "Playfair Display Variable", Georgia, serif;
+  --sans: "Manrope Variable", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--onyx); color: var(--ivory); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font: 500 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4 { font-family: var(--serif); font-weight: 500; margin: 0; line-height: 1.06; letter-spacing: -0.014em; font-variant-numeric: lining-nums; text-wrap: balance; }
+h1 em, h2 em, h3 em { font-style: italic; color: var(--gold-light); }
+p { margin: 0; }
+img { display: block; max-width: 100%; }
+
+/* natpis odeljka: zlatna verzalna slova iza malog rubina */
+.eyebrow { display: flex; align-items: center; gap: 0.9em; font: 600 1em/1.4 var(--sans); letter-spacing: 0.34em; text-transform: uppercase; color: var(--gold); }
+.eyebrow::before { content: ""; width: 0.5em; height: 0.5em; flex: none; transform: rotate(45deg); background: var(--ember); box-shadow: 0 0 0.8em rgba(196, 42, 64, 0.75); }
+.gem { display: inline-block; width: 0.5em; height: 0.5em; transform: rotate(45deg); background: var(--gold); flex: none; }
+.metal { background: var(--metal); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.wordmark { font: 500 1em/1 var(--serif); letter-spacing: 0.32em; text-transform: uppercase; }
+.brand { display: flex; align-items: center; gap: 0.9em; }
+.brand svg { height: 1.9em; width: auto; }
+
+/* zlatni okvir sa kamenom u svakom uglu, kao na objavama */
+.frame { position: absolute; inset: var(--frame-inset, 28px); border: 1px solid var(--line); pointer-events: none; }
+.frame i { position: absolute; width: 9px; height: 9px; background: var(--gold); transform: rotate(45deg); }
+.frame i:nth-child(1) { left: -5px; top: -5px; } .frame i:nth-child(2) { right: -5px; top: -5px; }
+.frame i:nth-child(3) { left: -5px; bottom: -5px; } .frame i:nth-child(4) { right: -5px; bottom: -5px; }
+
+.shot { border: 1px solid var(--line); background: var(--ink); overflow: hidden; }
+.shot img { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
