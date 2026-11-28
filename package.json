@@ -13,6 +13,7 @@
     "eval": "vitest run --config vitest.eval.config.mts"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.111",
     "@ai-sdk/react": "^4.0.189",
     "@electric-sql/pglite": "^0.6.1",
     "@fontsource-variable/manrope": "^5.3.0",

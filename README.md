@@ -28,6 +28,7 @@ Bez AI ključa radi **demo režim**: zamenski model koji odgovara po ključnim r
 
 | Promenljiva | Čemu služi |
 | --- | --- |
+| `ANTHROPIC_API_KEY` | Sopstveni Anthropic ključ. Kad postoji, bot odgovara direktno preko Anthropic API-ja. |
 | `AI_GATEWAY_API_KEY` | Ključ za Vercel AI Gateway. Na Vercelu nije potreban, prijava ide automatski. |
 | `DATABASE_URL` | Postgres baza (Supabase). Bez nje se na računaru koristi lokalna baza u `~/.omega-bot`. |
 | `OMEGA_SECRET` | Nasumičan niz od najmanje 24 znaka. Obavezan u produkciji. |

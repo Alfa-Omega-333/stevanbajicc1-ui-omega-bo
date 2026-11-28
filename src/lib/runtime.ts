@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { createAnthropic } from '@ai-sdk/anthropic';
 import type { LanguageModel } from 'ai';
 import { appSecret } from '@/lib/auth/session';
 import { createDemoModel } from '@/lib/bot/demo-model';
@@ -8,23 +9,31 @@ import * as repo from '@/lib/db/repo';
 import { DEMO_BOT, DEMO_BOT_ID, DEMO_SOURCES, SAMPLE_BOT, SAMPLE_BOT_ID, SAMPLE_SOURCES } from '@/lib/demo-content';
 import { createNotifier } from '@/lib/notify/email';
 
-export type ModelMode = 'gateway' | 'demo' | 'unconfigured';
+export type ModelMode = 'anthropic' | 'gateway' | 'demo' | 'unconfigured';
 
 /**
- * Which model answers visitors. A real model is used whenever the Vercel AI
- * Gateway is reachable (an API key locally, automatic sign-in on Vercel).
- * Without it, a developer's machine falls back to the keyword stand-in.
+ * Which model answers visitors. OMEGA_DEMO=1 keeps the keyword stand-in no
+ * matter what else is set. Otherwise the agency's own Anthropic key is used
+ * when there is one, then the Vercel AI Gateway (an API key locally, automatic
+ * sign-in on Vercel). A developer's machine with neither falls back to the stand-in.
  */
 export function modelMode(env: NodeJS.ProcessEnv = process.env): ModelMode {
   if (env.OMEGA_DEMO === '1') return 'demo';
+  if (env.ANTHROPIC_API_KEY) return 'anthropic';
   if (env.AI_GATEWAY_API_KEY || env.VERCEL_OIDC_TOKEN || env.VERCEL) return 'gateway';
   return env.NODE_ENV === 'production' ? 'unconfigured' : 'demo';
 }
 
 export class ModelNotConfiguredError extends Error {}
 
+/** 'anthropic/claude-haiku-5.5' as bots store it -> 'claude-haiku-5-5' as Anthropic's own API names it. */
+export function anthropicModelId(model: string): string {
+  return model.replace(/^anthropic\//, '').replace(/\./g, '-');
+}
+
 export function resolveModel(bot: repo.Bot): LanguageModel {
   const mode = modelMode();
+  if (mode === 'anthropic') return createAnthropic()(anthropicModelId(bot.model));
   if (mode === 'gateway') return bot.model;
   if (mode === 'demo') return createDemoModel();
   throw new ModelNotConfiguredError('No AI Gateway credentials are configured.');

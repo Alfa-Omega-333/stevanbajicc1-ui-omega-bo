@@ -9,6 +9,7 @@ import styles from '../admin.module.css';
 export const metadata: Metadata = { title: 'Panel · Alfa & Omega', robots: { index: false } };
 
 const MODE_LABEL = {
+  anthropic: null,
   gateway: null,
   demo: 'Demo režim: bez AI modela',
   unconfigured: 'AI model nije podešen',
