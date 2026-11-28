@@ -10,7 +10,8 @@ import { LeadForm, type LeadFormInput } from './LeadForm';
 import { BrandMark } from './BrandMark';
 import { citedIds, RichText, type SourceItem } from './rich-text';
 import type { HostOverrides } from './overrides';
-import { STRINGS, type Language, type Strings } from './strings';
+import { toCyrillic } from '@/lib/text/cyrillic';
+import { STRINGS, type Strings, type UiLanguage } from './strings';
 import { useSpeechInput } from './useSpeechInput';
 import styles from './chat.module.css';
 
@@ -65,7 +66,9 @@ function errorCode(error: Error | undefined): string | null {
   }
 }
 
-type Preview = { theme: string; language: Language; greeting: string } | null;
+const sameText = (text: string) => text;
+
+type Preview = { theme: string; language: UiLanguage; greeting: string } | null;
 
 export function ChatApp({
   botId,
@@ -180,6 +183,8 @@ function Chat({
     [session.bot, overrides],
   );
   const t = STRINGS[bot.language];
+  // On a Cyrillic page the answers and source names are shown in Cyrillic, whichever script they were written in.
+  const write = bot.language === 'sr-Cyrl' ? toCyrillic : sameText;
   const accent = safeColor(bot.accentColor);
   const [input, setInput] = useState('');
   const logRef = useRef<HTMLDivElement>(null);
@@ -317,8 +322,8 @@ function Chat({
           <BrandMark size={26} metal={bot.theme === 'dark'} />
         </span>
         <div className={styles.identity}>
-          <strong>{bot.name}</strong>
-          <span>{bot.businessName}</span>
+          <strong>{write(bot.name)}</strong>
+          <span>{write(bot.businessName)}</span>
         </div>
         {messages.length > 0 && (
           <button type="button" className={styles.close} aria-label={t.newConversation} title={t.newConversation} onClick={onNewConversation}>
@@ -362,6 +367,7 @@ function Chat({
             isLast={index === messages.length - 1}
             busy={busy}
             t={t}
+            write={write}
             privacyUrl={bot.privacyUrl}
             onPick={send}
             onLead={submitLead}
@@ -445,7 +451,7 @@ function Chat({
         )}
       </form>
 
-      <p className={styles.footer}>{bot.demo ? t.demo : t.caution}</p>
+      <p className={styles.footer}>{bot.demo ? t.cautionDemo : t.caution}</p>
     </div>
   );
 }
@@ -455,13 +461,14 @@ type MessageProps = {
   isLast: boolean;
   busy: boolean;
   t: Strings;
+  write: (text: string) => string;
   privacyUrl: string | null;
   onPick: (text: string) => void;
   onLead: (toolCallId: string, lead: LeadFormInput) => Promise<boolean>;
   onCancelForm: (toolCallId: string) => void;
 };
 
-function Message({ message, isLast, busy, t, privacyUrl, onPick, onLead, onCancelForm }: MessageProps) {
+function Message({ message, isLast, busy, t, write, privacyUrl, onPick, onLead, onCancelForm }: MessageProps) {
   if (message.role === 'user') {
     const text = message.parts.flatMap((p) => (p.type === 'text' ? [p.text] : [])).join('\n');
     return (
@@ -480,7 +487,7 @@ function Message({ message, isLast, busy, t, privacyUrl, onPick, onLead, onCance
       {message.parts.map((part, index) => {
         switch (part.type) {
           case 'text':
-            return part.text ? <RichText key={index} text={part.text} order={order} /> : null;
+            return part.text ? <RichText key={index} text={write(part.text)} order={order} /> : null;
 
           case 'tool-search_knowledge':
             return part.state === 'input-available' || part.state === 'input-streaming' ? (
@@ -496,7 +503,7 @@ function Message({ message, isLast, busy, t, privacyUrl, onPick, onLead, onCance
                 {part.input.options.map((option) =>
                   option ? (
                     <button key={option} type="button" disabled={!isLast || busy} onClick={() => onPick(option)}>
-                      {option}
+                      {write(option)}
                     </button>
                   ) : null,
                 )}
@@ -554,10 +561,10 @@ function Message({ message, isLast, busy, t, privacyUrl, onPick, onLead, onCance
                 <span>{position + 1}</span>
                 {source.url ? (
                   <a href={source.url} target="_blank" rel="noopener noreferrer">
-                    {source.title}
+                    {write(source.title)}
                   </a>
                 ) : (
-                  source.title
+                  write(source.title)
                 )}
               </li>
             );

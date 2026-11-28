@@ -1,4 +1,8 @@
+import { toCyrillic } from '@/lib/text/cyrillic';
+
 export type Language = 'sr' | 'en';
+/** The language of the chat window; a Cyrillic page gets the Serbian texts in Cyrillic. */
+export type UiLanguage = Language | 'sr-Cyrl';
 
 const sr = {
   disclosure: (business: string) => `Razgovarate sa AI asistentom firme ${business}. Za osobu iz tima samo recite.`,
@@ -43,7 +47,7 @@ const sr = {
   errorNotFound: 'Asistent nije pronađen.',
   retry: 'Pokušaj ponovo',
   loading: 'Učitavam…',
-  demo: 'Probni režim: asistent odgovara iz sadržaja firme, po ključnim rečima',
+  cautionDemo: 'Asistent može da pogreši. Za važne odluke pitajte tim.',
   caution: 'AI asistent može da pogreši. Za važne odluke pitajte tim.',
 };
 
@@ -90,9 +94,16 @@ const en: typeof sr = {
   errorNotFound: 'Assistant not found.',
   retry: 'Try again',
   loading: 'Loading…',
-  demo: 'Trial mode: the assistant answers from the company content, by keywords',
+  cautionDemo: 'The assistant can be wrong. For important decisions, ask the team.',
   caution: 'The AI assistant can be wrong. For important decisions, ask the team.',
 };
 
 export type Strings = typeof sr;
-export const STRINGS: Record<Language, Strings> = { sr, en };
+const cyrillic = Object.fromEntries(
+  Object.entries(sr).map(([key, value]) => [
+    key,
+    typeof value === 'function' ? (arg: string) => toCyrillic(value(arg)) : toCyrillic(value),
+  ]),
+) as Strings;
+
+export const STRINGS: Record<UiLanguage, Strings> = { sr, en, 'sr-Cyrl': cyrillic };

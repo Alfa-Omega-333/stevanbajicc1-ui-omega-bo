@@ -4,7 +4,8 @@ import { readOverrides } from './overrides';
 describe('readOverrides', () => {
   it('takes the page language from its lang tag', () => {
     expect(readOverrides({ lang: 'en-US' }).language).toBe('en');
-    expect(readOverrides({ lang: 'sr-Cyrl' }).language).toBe('sr');
+    expect(readOverrides({ lang: 'sr-Latn' }).language).toBe('sr');
+    expect(readOverrides({ lang: 'sr-Cyrl' }).language).toBe('sr-Cyrl');
   });
 
   it('leaves the bot language alone for a language it has no texts for', () => {

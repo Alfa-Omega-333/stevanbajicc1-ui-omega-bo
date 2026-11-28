@@ -1,7 +1,7 @@
-import type { Language } from './strings';
+import type { UiLanguage } from './strings';
 
 /** What the page that hosts the widget may set for its own visitors: display text only, never rules or answers. */
-export type HostOverrides = { language?: Language; greeting?: string; suggestions?: string[] };
+export type HostOverrides = { language?: UiLanguage; greeting?: string; suggestions?: string[] };
 
 type Query = Record<string, string | string[] | undefined>;
 
@@ -13,6 +13,7 @@ export function readOverrides(query: Query): HostOverrides {
   const out: HostOverrides = {};
   const lang = (first(query.lang) ?? '').toLowerCase();
   if (lang.startsWith('en')) out.language = 'en';
+  else if (lang.startsWith('sr-cyrl')) out.language = 'sr-Cyrl';
   else if (lang.startsWith('sr')) out.language = 'sr';
 
   const greeting = clean(first(query.greeting) ?? '', 300);

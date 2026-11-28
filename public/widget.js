@@ -18,7 +18,7 @@
   // The page can speak its own language to its visitors: data-lang (or the page's lang tag),
   // data-greeting and data-suggestions="First question|Second question".
   var pageLang = (script.getAttribute('data-lang') || document.documentElement.lang || '').toLowerCase();
-  var lang = pageLang.indexOf('en') === 0 ? 'en' : pageLang.indexOf('sr') === 0 ? 'sr' : '';
+  var lang = pageLang.indexOf('en') === 0 ? 'en' : pageLang.indexOf('sr-cyrl') === 0 ? 'sr-Cyrl' : pageLang.indexOf('sr') === 0 ? 'sr' : '';
   var hostGreeting = (script.getAttribute('data-greeting') || '').trim();
   var hostSuggestions = (script.getAttribute('data-suggestions') || '').split('|')
     .map(function (text) { return text.trim(); })
@@ -247,7 +247,9 @@
     wrap.className = 'wrap ' + (config.position === 'left' ? 'left' : 'right') + (config.theme === 'dark' ? ' dark' : '');
     if (lang) config.language = lang;
     if (hostGreeting) config.greeting = hostGreeting;
-    var label = config.language === 'en' ? 'Chat with ' + config.name : 'Razgovor sa asistentom ' + config.name;
+    var label = config.language === 'en' ? 'Chat with ' + config.name
+      : config.language === 'sr-Cyrl' ? 'Разговор са асистентом ' + config.name
+      : 'Razgovor sa asistentom ' + config.name;
     launcher.setAttribute('aria-label', label);
     panel.setAttribute('aria-label', label);
     wrap.hidden = false;
