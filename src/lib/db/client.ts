@@ -54,7 +54,8 @@ const globalCache = globalThis as unknown as { __omegaDb?: Promise<Db> };
 /** The app-wide database: Postgres when DATABASE_URL is set, a local file otherwise. */
 export function getDb(): Promise<Db> {
   if (!globalCache.__omegaDb) {
-    const url = process.env.DATABASE_URL;
+    // POSTGRES_URL is the name the Supabase integration on Vercel fills in by itself.
+    const url = process.env.DATABASE_URL ?? process.env.POSTGRES_URL;
     if (url) {
       globalCache.__omegaDb = createPostgresDb(url);
     } else if (process.env.VERCEL) {
