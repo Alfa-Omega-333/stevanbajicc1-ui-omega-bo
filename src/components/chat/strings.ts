@@ -2,6 +2,7 @@ export type Language = 'sr' | 'en';
 
 const sr = {
   disclosure: (business: string) => `Razgovarate sa AI asistentom firme ${business}. Za osobu iz tima samo recite.`,
+  disclosureDemo: (business: string) => `Razgovarate sa automatskim asistentom firme ${business}. Za osobu iz tima samo recite.`,
   placeholder: 'Napišite pitanje',
   send: 'Pošalji',
   close: 'Zatvori razgovor',
@@ -42,12 +43,13 @@ const sr = {
   errorNotFound: 'Asistent nije pronađen.',
   retry: 'Pokušaj ponovo',
   loading: 'Učitavam…',
-  demo: 'Demo režim: odgovara po ključnim rečima, bez AI modela',
+  demo: 'Probni režim: asistent odgovara iz sadržaja firme, po ključnim rečima',
   caution: 'AI asistent može da pogreši. Za važne odluke pitajte tim.',
 };
 
 const en: typeof sr = {
   disclosure: (business) => `You are talking to the AI assistant of ${business}. Just ask if you want a person.`,
+  disclosureDemo: (business) => `You are talking to the automated assistant of ${business}. Just ask if you want a person.`,
   placeholder: 'Type your question',
   send: 'Send',
   close: 'Close chat',
@@ -88,7 +90,7 @@ const en: typeof sr = {
   errorNotFound: 'Assistant not found.',
   retry: 'Try again',
   loading: 'Loading…',
-  demo: 'Demo mode: answers by keywords, without an AI model',
+  demo: 'Trial mode: the assistant answers from the company content, by keywords',
   caution: 'The AI assistant can be wrong. For important decisions, ask the team.',
 };
 

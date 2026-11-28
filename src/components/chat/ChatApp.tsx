@@ -9,7 +9,8 @@ import { readableOn, safeColor } from './color';
 import { LeadForm, type LeadFormInput } from './LeadForm';
 import { BrandMark } from './BrandMark';
 import { citedIds, RichText, type SourceItem } from './rich-text';
-import { STRINGS, type Strings } from './strings';
+import type { HostOverrides } from './overrides';
+import { STRINGS, type Language, type Strings } from './strings';
 import { useSpeechInput } from './useSpeechInput';
 import styles from './chat.module.css';
 
@@ -64,7 +65,19 @@ function errorCode(error: Error | undefined): string | null {
   }
 }
 
-export function ChatApp({ botId, mode }: { botId: string; mode: Mode }) {
+type Preview = { theme: string; language: Language; greeting: string } | null;
+
+export function ChatApp({
+  botId,
+  mode,
+  overrides = {},
+  preview = null,
+}: {
+  botId: string;
+  mode: Mode;
+  overrides?: HostOverrides;
+  preview?: Preview;
+}) {
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   // Bumped when the visitor asks for a new conversation.
   const [round, setRound] = useState(0);
@@ -96,14 +109,23 @@ export function ChatApp({ botId, mode }: { botId: string; mode: Mode }) {
   }, [botId, round]);
 
   if (state.status === 'loading') {
+    const t = STRINGS[preview?.language ?? overrides.language ?? 'sr'];
     return (
-      <div className={styles.shell} data-mode={mode}>
-        <p className={styles.notice}>{STRINGS.sr.loading}</p>
+      <div className={styles.shell} data-mode={mode} data-theme={preview?.theme}>
+        {preview?.greeting ? (
+          <div className={styles.log} aria-busy="true">
+            <div className={styles.answer}>
+              <p>{preview.greeting}</p>
+            </div>
+          </div>
+        ) : (
+          <p className={styles.notice}>{t.loading}</p>
+        )}
       </div>
     );
   }
   if (state.status === 'error') {
-    const t = STRINGS.sr;
+    const t = STRINGS[overrides.language ?? 'sr'];
     const text =
       state.code === 'origin_not_allowed' ? t.errorOrigin : state.code === 'bot_not_found' ? t.errorNotFound : t.errorUnavailable;
     return (
@@ -118,6 +140,7 @@ export function ChatApp({ botId, mode }: { botId: string; mode: Mode }) {
     <Chat
       key={state.session.conversationId}
       session={state.session}
+      overrides={overrides}
       mode={mode}
       onNewConversation={() => setRound((n) => n + 1)}
     />
@@ -136,14 +159,26 @@ function formJustAnswered({ messages }: { messages: OmegaUIMessage[] }): boolean
 
 function Chat({
   session,
+  overrides,
   mode,
   onNewConversation,
 }: {
   session: LoadedSession;
+  overrides: HostOverrides;
   mode: Mode;
   onNewConversation: () => void;
 }) {
-  const { bot, conversationId, visitorId } = session;
+  const { conversationId, visitorId } = session;
+  // The host page may show its own greeting and questions in its own language; everything else is the bot's.
+  const bot = useMemo(
+    () => ({
+      ...session.bot,
+      language: overrides.language ?? session.bot.language,
+      greeting: overrides.greeting ?? session.bot.greeting,
+      suggestions: overrides.suggestions ?? session.bot.suggestions,
+    }),
+    [session.bot, overrides],
+  );
   const t = STRINGS[bot.language];
   const accent = safeColor(bot.accentColor);
   const [input, setInput] = useState('');
@@ -302,7 +337,7 @@ function Chat({
       </header>
 
       <div className={styles.log} ref={logRef} role="log" aria-live="polite" aria-relevant="additions" aria-busy={busy}>
-        <p className={styles.disclosure}>{t.disclosure(bot.businessName)}</p>
+        <p className={styles.disclosure}>{(bot.demo ? t.disclosureDemo : t.disclosure)(bot.businessName)}</p>
 
         {bot.greeting && (
           <div className={styles.answer}>

@@ -15,6 +15,16 @@
   var base = new URL(script.src).origin;
   var TEASER_KEY = 'omega:teaser:' + botId;
 
+  // The page can speak its own language to its visitors: data-lang (or the page's lang tag),
+  // data-greeting and data-suggestions="First question|Second question".
+  var pageLang = (script.getAttribute('data-lang') || document.documentElement.lang || '').toLowerCase();
+  var lang = pageLang.indexOf('en') === 0 ? 'en' : pageLang.indexOf('sr') === 0 ? 'sr' : '';
+  var hostGreeting = (script.getAttribute('data-greeting') || '').trim();
+  var hostSuggestions = (script.getAttribute('data-suggestions') || '').split('|')
+    .map(function (text) { return text.trim(); })
+    .filter(Boolean)
+    .slice(0, 4);
+
   var state = { open: false, ready: false, queue: [], iframe: null };
   var asks = {};
   var askCounter = 0;
@@ -117,7 +127,11 @@
     var iframe = document.createElement('iframe');
     iframe.title = launcher.getAttribute('aria-label') || 'Chat';
     iframe.allow = 'microphone';
-    iframe.src = base + '/embed/' + encodeURIComponent(botId) + '?host=' + encodeURIComponent(location.origin);
+    var query = '?host=' + encodeURIComponent(location.origin);
+    if (lang) query += '&lang=' + lang;
+    if (hostGreeting) query += '&greeting=' + encodeURIComponent(hostGreeting);
+    hostSuggestions.forEach(function (text) { query += '&s=' + encodeURIComponent(text); });
+    iframe.src = base + '/embed/' + encodeURIComponent(botId) + query;
     panel.appendChild(iframe);
     state.iframe = iframe;
   }
@@ -231,6 +245,8 @@
     wrap.style.setProperty('--accent', accent);
     wrap.style.setProperty('--on-accent', readableOn(accent));
     wrap.className = 'wrap ' + (config.position === 'left' ? 'left' : 'right') + (config.theme === 'dark' ? ' dark' : '');
+    if (lang) config.language = lang;
+    if (hostGreeting) config.greeting = hostGreeting;
     var label = config.language === 'en' ? 'Chat with ' + config.name : 'Razgovor sa asistentom ' + config.name;
     launcher.setAttribute('aria-label', label);
     panel.setAttribute('aria-label', label);

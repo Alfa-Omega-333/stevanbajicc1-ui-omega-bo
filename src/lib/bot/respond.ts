@@ -19,7 +19,7 @@ import { classifyInput, type InputFlag } from '@/lib/guard/input';
 import { checkOutput, type GuardContext } from '@/lib/guard/output';
 import { mergeIncoming } from './incoming';
 import { buildSystemPrompt, buildTurnContext, type TurnSource } from './prompt';
-import { createTools, findSources, type Notifier, type OmegaTools } from './tools';
+import { createTools, findSourcesForTurn, type Notifier, type OmegaTools } from './tools';
 
 export type { NotifyEvent, Notifier } from './tools';
 
@@ -124,10 +124,10 @@ export async function createChatStream(
     const previousQuestion = [...history].reverse().find((m) => m.role === 'user');
     const { flags } = classifyInput(textOf(question));
     // Follow-ups such as "and on Saturday?" only make sense together with the question before.
-    const query = [textOf(question), previousQuestion ? textOf(previousQuestion) : ''].join(' ');
+    const sources = findSourcesForTurn(chunks, textOf(question), previousQuestion ? textOf(previousQuestion) : null);
     question.parts.push({
       type: 'data-context',
-      data: { sources: findSources(chunks, query), flags, date: now().toISOString() },
+      data: { sources, flags, date: now().toISOString() },
     });
     if (flags.length) {
       await repo.logEvent(db, { botId: bot.id, conversationId: conversation.id, kind: 'input_flag', detail: { flags } });

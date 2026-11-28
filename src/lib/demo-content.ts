@@ -19,7 +19,7 @@ export const DEMO_BOT: { name: string; businessName: string } & BotPatch = {
   notifyEmail: 'alfaomegaaa333@gmail.com',
   greeting:
     'Zdravo! Ja sam bot agencije Alfa & Omega. Znam naše cene, rokove i kako radimo. Ovako bi izgledao i bot na vašem sajtu.',
-  suggestions: ['Koliko košta?', 'Koliko traje izrada?', 'Šta sve bot može?', 'Želim razgovor'],
+  suggestions: ['Koliko košta?', 'Šta dobijam za 7 dana?', 'Instagram i Google', 'Hoću da se javite'],
   facts:
     'Alfa & Omega je marketing agencija za lokalne firme. Pravimo sajt sa botom, Instagram objave, rilsove i Google profil. Radimo sa firmama iz cele Srbije, većinom onlajn. Telefon i Viber: +381 62 962 7843. E-mail: alfaomegaaa333@gmail.com. Instagram: alfaomegamarketingagency. TikTok: alfa.omega333.',
   rules:
@@ -27,6 +27,17 @@ export const DEMO_BOT: { name: string; businessName: string } & BotPatch = {
 };
 
 export const DEMO_SOURCES: { title: string; content: string }[] = [
+  {
+    title: 'Česta pitanja',
+    content: `# Kada možemo da počnemo
+Možemo da počnemo čim dobijemo vaš tekst, slike i kontakt podatke. Ostavite broj ovde ili nam pišite na Viber: +381 62 962 7843.
+
+# Šta dobijate za 7 dana
+Za 7 dana od kada dobijemo materijal dobijate sajt koji se lepo vidi na telefonu, bota koji zna vaše usluge, cene i radno vreme i odmah vam šalje porudžbine i upite, domen i hosting. Posle toga brinemo o održavanju i sitnim izmenama svakog meseca.
+
+# Instagram i Google
+Instagram objave i Google profil su u paketu Sajt, bot i Instagram, 490 € za izradu i 290 € mesečno: 12 Instagram objava mesečno (plan, dizajn i tekst), Google profil, QR kartice za recenzije, odgovori na recenzije i izveštaj na jednoj strani.`,
+  },
   {
     title: 'Cene',
     content: `# Sajt sa botom

@@ -30,6 +30,25 @@ export function findSources(chunks: repo.KnowledgeChunk[], query: string, limit 
   });
 }
 
+/**
+ * Sources for a new question. What the question itself matches comes first; the
+ * question before it only fills the remaining places, so a follow-up such as
+ * "and on Saturday?" still finds its subject without a new topic being
+ * answered from the old one.
+ */
+export function findSourcesForTurn(
+  chunks: repo.KnowledgeChunk[],
+  question: string,
+  previousQuestion: string | null,
+  limit = 4,
+): TurnSource[] {
+  const own = findSources(chunks, question, limit);
+  if (!previousQuestion || own.length >= limit) return own;
+  const seen = new Set(own.map((source) => source.id));
+  const extra = findSources(chunks, `${question} ${previousQuestion}`, limit).filter((source) => !seen.has(source.id));
+  return [...own, ...extra].slice(0, limit);
+}
+
 export function createTools(ctx: ToolContext) {
   return {
     search_knowledge: tool({
