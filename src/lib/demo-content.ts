@@ -28,7 +28,7 @@ export const DEMO_BOT: { name: string; businessName: string } & BotPatch = {
 
 export const DEMO_SOURCES: { title: string; content: string }[] = [
   {
-    title: 'Česta pitanja',
+    title: 'Početak, rok i paketi',
     content: `# Kada možemo da počnemo
 Možemo da počnemo čim dobijemo vaš tekst, slike i kontakt podatke. Ostavite broj ovde ili nam pišite na Viber: +381 62 962 7843.
 
