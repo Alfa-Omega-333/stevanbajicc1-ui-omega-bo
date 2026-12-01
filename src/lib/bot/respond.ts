@@ -205,16 +205,25 @@ export async function createChatStream(
     // A text part is opened only once it has something to show. A step whose text was all
     // dropped then leaves no empty part behind, which the model API would refuse next turn.
     const unopened = new Map<string, TextStreamPart<TOOLS>>();
+    // The text of a step waits here until the step ends. A step that ends in a search holds only
+    // a partial answer or a note to itself ("English reply; no guessing"), and the answer comes
+    // after the result. Its text is then dropped; the model does not see it either, so it writes
+    // the whole answer again and nothing is lost.
+    let held: TextStreamPart<TOOLS>[] = [];
+    const release = (controller: TransformStreamDefaultController<TextStreamPart<TOOLS>>) => {
+      for (const part of held) controller.enqueue(part);
+      held = [];
+    };
     return new TransformStream<TextStreamPart<TOOLS>, TextStreamPart<TOOLS>>({
       transform(chunk, controller) {
         const show = (id: string, text: string, from?: TextStreamPart<TOOLS> & { type: 'text-delta' }) => {
           if (!text) return;
           const start = unopened.get(id);
           if (start) {
-            controller.enqueue(start);
+            held.push(start);
             unopened.delete(id);
           }
-          controller.enqueue(from ? { ...from, text } : { type: 'text-delta', id, text });
+          held.push(from ? { ...from, text } : { type: 'text-delta', id, text });
         };
         switch (chunk.type) {
           case 'start-step':
@@ -231,11 +240,27 @@ export async function createChatStream(
           case 'text-end': {
             const rest = repeats.flush();
             show(chunk.id, (rest ? gate.push(rest) : '') + gate.flush());
-            if (unopened.delete(chunk.id)) return;
-            break;
+            if (!unopened.delete(chunk.id)) held.push(chunk);
+            return;
           }
+          case 'tool-input-start':
+          case 'tool-call':
+            // Once the guard has replaced a sentence, its notice must stay: nothing follows it.
+            if (chunk.toolName === 'search_knowledge' && !gate.blocked) {
+              held = [];
+              repeats.discardStep();
+            } else {
+              release(controller);
+            }
+            break;
+          case 'finish-step':
+            release(controller);
+            break;
         }
         controller.enqueue(chunk);
+      },
+      flush(controller) {
+        release(controller);
       },
     });
   };

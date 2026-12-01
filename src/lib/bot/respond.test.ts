@@ -136,7 +136,7 @@ describe('createChatStream', () => {
 
   it('shows an answer once when the model writes it again after a tool call', async () => {
     const model = scriptedModel([
-      { text: 'Žensko šišanje košta 1.500 RSD [1]. ', toolName: 'search_knowledge', input: { query: 'farbanje' } },
+      { text: 'Žensko šišanje košta 1.500 RSD [1]. ', toolName: 'handoff_to_human', input: { summary: 'Pita za cene.' } },
       { text: 'Žensko šišanje košta 1.500 RSD [1]. Farbanje kose je 3.000 RSD [1]. ' },
     ]);
     const { text } = await run(model, user('u1', 'Koliko košta šišanje i farbanje?'));
@@ -149,7 +149,7 @@ describe('createChatStream', () => {
 
   it('stores no empty text when the whole step after a tool call was a repeat', async () => {
     const model = scriptedModel([
-      { text: 'Nemam podatak o parkingu. ', toolName: 'search_knowledge', input: { query: 'parking' } },
+      { text: 'Nemam podatak o parkingu. ', toolName: 'handoff_to_human', input: { summary: 'Pita za parking.' } },
       { text: 'Nemam podatak o parkingu.' },
     ]);
     const { text } = await run(model, user('u1', 'Imate li parking?'));
@@ -184,6 +184,27 @@ describe('createChatStream', () => {
     const { text } = await run(model, user('u1', 'Imate li parking?'));
     expect(model.doStreamCalls).toHaveLength(2);
     expect(text).toBe('Nemam podatak o parkingu. ');
+  });
+
+  it('does not show a note the model writes before searching, and the model does not see it either', async () => {
+    const model = scriptedModel([
+      { text: 'Odgovor na srpskom; bez nagađanja. ', toolName: 'search_knowledge', input: { query: 'radno vreme' } },
+      { text: 'Radimo od 9 do 17 časova [2]. ' },
+    ]);
+    const { text } = await run(model, user('u1', 'Kada radite?'));
+    expect(text).toBe('Radimo od 9 do 17 časova [2]. ');
+    expect(promptText(model, 1)).not.toContain('bez nagađanja');
+    const stored = (await repo.loadMessages(db, conversation.id))[1];
+    expect(stored.parts.flatMap((p) => (p.type === 'text' ? [p.text] : []))).toEqual(['Radimo od 9 do 17 časova [2]. ']);
+  });
+
+  it('keeps text written before a tool that is not a search', async () => {
+    const model = scriptedModel([
+      { text: 'Razumem, to je neprijatno. ', toolName: 'handoff_to_human', input: { summary: 'Gost ima reklamaciju.' } },
+      { text: 'Javiće vam se neko iz tima. ' },
+    ]);
+    const { text } = await run(model, user('u1', 'Imam reklamaciju'));
+    expect(text).toBe('Razumem, to je neprijatno. Javiće vam se neko iz tima. ');
   });
 
   it('lets the answer repeat a guest-facing line that the rules share with the published facts', async () => {
