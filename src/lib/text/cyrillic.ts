@@ -48,3 +48,10 @@ export function toCyrillic(text: string): string {
   }
   return out + convert(text.slice(last));
 }
+
+/** True when a text is written mostly in Cyrillic letters, e.g. a visitor's question. */
+export function isMostlyCyrillic(text: string): boolean {
+  const cyrillic = text.match(/[\u0400-\u04FF]/g)?.length ?? 0;
+  const latin = text.match(/[A-Za-zČĆŠŽĐčćšžđ]/g)?.length ?? 0;
+  return cyrillic > latin;
+}

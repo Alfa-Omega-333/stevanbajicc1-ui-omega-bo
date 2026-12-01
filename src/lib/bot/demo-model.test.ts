@@ -19,7 +19,9 @@ let bot: repo.Bot;
 let conversation: repo.Conversation;
 
 beforeEach(async () => {
-  bot = await repo.createBot(db, { name: 'Mila', businessName: 'Salon Lepota', handoffPhone: '021 555 333' });
+  bot = await repo.createBot(db, {
+    name: 'Mila', businessName: 'Salon Lepota', handoffPhone: '021 555 333', notifyEmail: 'tim@salon.rs',
+  });
   await repo.addSource(db, bot.id, {
     kind: 'text', title: 'Cenovnik',
     content: 'Žensko šišanje košta 1.500 RSD. Farbanje kose je 3.000 RSD.',
@@ -59,6 +61,13 @@ describe('demo model (stand-in used when no AI key is configured)', () => {
     const call = chunks.find((c) => c.type === 'tool-input-available') as { toolName: string; input: { kind: string } };
     expect(call.toolName).toBe('open_form');
     expect(call.input.kind).toBe('contact');
+  });
+
+  it('sends the visitor to the phone instead of a form when no e-mail reaches the business', async () => {
+    bot = (await repo.updateBot(db, bot.id, { notifyEmail: null }))!;
+    const { text, chunks } = await ask('u1', 'Hoću da zakažem termin');
+    expect(chunks.some((c) => c.type === 'tool-input-available')).toBe(false);
+    expect(text).toContain('telefonom');
   });
 
   it('hands over to the team when the visitor asks for a person', async () => {

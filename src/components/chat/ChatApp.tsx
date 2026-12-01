@@ -10,7 +10,7 @@ import { LeadForm, type LeadFormInput } from './LeadForm';
 import { BrandMark } from './BrandMark';
 import { citedIds, RichText, type SourceItem } from './rich-text';
 import type { HostOverrides } from './overrides';
-import { toCyrillic } from '@/lib/text/cyrillic';
+import { isMostlyCyrillic, toCyrillic } from '@/lib/text/cyrillic';
 import { STRINGS, type Strings, type UiLanguage } from './strings';
 import { useSpeechInput } from './useSpeechInput';
 import styles from './chat.module.css';
@@ -367,7 +367,7 @@ function Chat({
             isLast={index === messages.length - 1}
             busy={busy}
             t={t}
-            write={write}
+            write={message.role === 'assistant' && askedInCyrillic(messages, index) ? toCyrillic : write}
             privacyUrl={bot.privacyUrl}
             onPick={send}
             onLead={submitLead}
@@ -467,6 +467,19 @@ type MessageProps = {
   onLead: (toolCallId: string, lead: LeadFormInput) => Promise<boolean>;
   onCancelForm: (toolCallId: string) => void;
 };
+
+/**
+ * Whether the question before this answer was written in Cyrillic. Such an answer is shown in
+ * Cyrillic whichever script the model wrote it in, so the visitor gets the script they used.
+ */
+function askedInCyrillic(messages: OmegaUIMessage[], index: number): boolean {
+  for (let i = index - 1; i >= 0; i--) {
+    const message = messages[i];
+    if (message.role !== 'user') continue;
+    return isMostlyCyrillic(message.parts.flatMap((p) => (p.type === 'text' ? [p.text] : [])).join(' '));
+  }
+  return false;
+}
 
 function Message({ message, isLast, busy, t, write, privacyUrl, onPick, onLead, onCancelForm }: MessageProps) {
   if (message.role === 'user') {

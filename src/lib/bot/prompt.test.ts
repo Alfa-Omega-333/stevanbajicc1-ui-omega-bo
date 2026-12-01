@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Bot } from '@/lib/db/repo';
+import { SAMPLE_BOT_ID } from '@/lib/demo-content';
 import { buildSystemPrompt, buildTurnContext } from './prompt';
 
 const bot: Bot = {
@@ -24,6 +25,23 @@ describe('buildSystemPrompt', () => {
 
   it('is identical for identical settings, so the provider can cache it', () => {
     expect(buildSystemPrompt(bot)).toBe(buildSystemPrompt({ ...bot }));
+  });
+
+  it('offers no contact form and promises no call-back when no e-mail reaches the business', () => {
+    const prompt = buildSystemPrompt(bot);
+    expect(prompt).toContain('There is no contact form here');
+    expect(prompt).toContain('Never say that someone will contact them');
+    expect(prompt).not.toContain('open_form');
+  });
+
+  it('offers the contact form when requests reach the business by e-mail', () => {
+    const prompt = buildSystemPrompt({ ...bot, notifyEmail: 'tim@salon.rs' });
+    expect(prompt).toContain('open_form: show a contact or booking form');
+    expect(prompt).not.toContain('There is no contact form here');
+  });
+
+  it('keeps the form on the built-in sample salon, whose requests go to the agency panel', () => {
+    expect(buildSystemPrompt({ ...bot, id: SAMPLE_BOT_ID })).toContain('open_form: show a contact or booking form');
   });
 
   it('answers a Cyrillic message in Cyrillic', () => {

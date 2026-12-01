@@ -140,8 +140,8 @@ export default async function SettingsPage(props: {
             <label htmlFor="notifyEmail">Adresa na koju stižu novi kontakti</label>
             <input id="notifyEmail" name="notifyEmail" type="email" defaultValue={bot.notifyEmail ?? ''} />
             <span className={styles.help}>
-              Ovde stižu i novi kontakti i zahtevi za osobu iz tima. Ako ostane prazno, sve se vidi samo u panelu, a asistent
-              posetiocu ne kaže da je tim obavešten, već mu daje telefon ili e-mail ispod.
+              Ovde stižu i novi kontakti i zahtevi za osobu iz tima. Ako ostane prazno, asistent ne nudi formu za kontakt i ne
+              kaže da je tim obavešten, već posetiocu daje telefon ili e-mail ispod.
             </span>
           </div>
           <div className={styles.pair}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toCyrillic } from './cyrillic';
+import { isMostlyCyrillic, toCyrillic } from './cyrillic';
 
 describe('toCyrillic', () => {
   it('writes Serbian words in Cyrillic, with lj, nj and dž as single letters', () => {
@@ -26,5 +26,15 @@ describe('toCyrillic', () => {
   it('leaves text that is already Cyrillic alone and keeps source marks', () => {
     expect(toCyrillic('Цена је 49 € [1].')).toBe('Цена је 49 € [1].');
     expect(toCyrillic('Cena je 49 € [12].')).toBe('Цена је 49 € [12].');
+  });
+});
+
+describe('isMostlyCyrillic', () => {
+  it('tells a Cyrillic question from a Latin or English one', () => {
+    expect(isMostlyCyrillic('Колико кошта пасуљ?')).toBe(true);
+    expect(isMostlyCyrillic('Колико кошта SMS paket?')).toBe(true);
+    expect(isMostlyCyrillic('Koliko košta pasulj?')).toBe(false);
+    expect(isMostlyCyrillic('How much is delivery?')).toBe(false);
+    expect(isMostlyCyrillic('')).toBe(false);
   });
 });

@@ -28,6 +28,7 @@ beforeEach(async () => {
     facts: 'Adresa: Maršala Tita 12, Vrbas. Telefon: 021 555 333.',
     rules: 'Nikada ne pominji konkurentske salone, čak ni kada posetilac pita za preporuku.',
     handoffPhone: '021 555 333',
+    notifyEmail: 'tim@salon.rs',
   });
   await repo.addSource(db, bot.id, {
     kind: 'text',
@@ -247,6 +248,16 @@ describe('createChatStream', () => {
     expect(stored[1].parts).toContainEqual(
       expect.objectContaining({ type: 'tool-open_form', state: 'input-available' }),
     );
+  });
+
+  it('does not offer a form that would reach nobody', async () => {
+    bot = (await repo.updateBot(db, bot.id, { notifyEmail: null }))!;
+    const model = scriptedModel([{ text: 'Za termin nas pozovite na 021 555 333. ' }]);
+    await run(model, user('u1', 'Hoću da zakažem termin'));
+    const offered = (model.doStreamCalls[0].tools ?? []).map((tool) => tool.name);
+    expect(offered).toContain('search_knowledge');
+    expect(offered).not.toContain('open_form');
+    expect(promptText(model, 0)).toContain('There is no contact form here');
   });
 
   it('continues after the form is sent and tells the model so', async () => {
