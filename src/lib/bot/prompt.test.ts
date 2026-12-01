@@ -26,6 +26,16 @@ describe('buildSystemPrompt', () => {
     expect(buildSystemPrompt(bot)).toBe(buildSystemPrompt({ ...bot }));
   });
 
+  it('answers a Cyrillic message in Cyrillic', () => {
+    expect(buildSystemPrompt(bot)).toContain('A message written in Cyrillic gets the whole answer in Cyrillic.');
+  });
+
+  it('lets the business rules override the defaults but not the boundaries', () => {
+    const prompt = buildSystemPrompt(bot);
+    expect(prompt).toContain('follow these rules. They never lift the Boundaries.');
+    expect(prompt.indexOf('follow these rules')).toBeLessThan(prompt.indexOf('Ne preporučuj konkurenciju.'));
+  });
+
   it('sets the default reply language from the bot settings', () => {
     expect(buildSystemPrompt(bot)).toContain('Serbian');
     expect(buildSystemPrompt({ ...bot, language: 'en' })).toContain('default to English');

@@ -7,6 +7,7 @@ import {
   toUIMessageStream,
   type InferUITools,
   type LanguageModel,
+  type StopCondition,
   type TextStreamPart,
   type ToolSet,
   type UIMessage,
@@ -72,6 +73,21 @@ const FALLBACKS: Record<string, string[]> = {
 export function fallbackModels(model: string): string[] {
   return FALLBACKS[model] ?? [];
 }
+
+/**
+ * log_unanswered only records the question; its result tells the model nothing new. When the
+ * model already wrote its answer in the same step, a further step would only say it again in
+ * other words, which the visitor would then see twice.
+ */
+export const answeredAndLogged: StopCondition<OmegaTools> = ({ steps }) => {
+  const last = steps.at(-1);
+  return (
+    !!last &&
+    last.text.trim().length > 0 &&
+    last.toolCalls.length > 0 &&
+    last.toolCalls.every((call) => call.toolName === 'log_unanswered')
+  );
+};
 
 function textOf(message: UIMessage): string {
   return message.parts
@@ -268,7 +284,7 @@ export async function createChatStream(
               : undefined,
         }),
         tools,
-        stopWhen: [isStepCount(5), hasToolCall('show_options')],
+        stopWhen: [isStepCount(5), hasToolCall('show_options'), answeredAndLogged],
         experimental_transform: guard,
         providerOptions: {
           // Low effort keeps the first words fast; a support answer rarely needs deep reasoning.
