@@ -8,6 +8,8 @@ export type RepeatFilter = {
   flush(): string;
   /** Call when the model starts a new step (after a tool result). */
   nextStep(): void;
+  /** Call when the current step's text was not shown, so a later step may say it after all. */
+  discardStep(): void;
 };
 
 /** What two sentences have in common when only citations, case, punctuation or spacing differ. */
@@ -63,6 +65,9 @@ export function createRepeatFilter(): RepeatFilter {
     },
     nextStep() {
       for (const key of current) earlier.add(key);
+      current = [];
+    },
+    discardStep() {
       current = [];
     },
   };
