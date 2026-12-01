@@ -96,7 +96,8 @@ export function createDemoModel(options: { delayMs?: number } = {}) {
   return new MockLanguageModelV4({
     provider: 'omega-demo',
     modelId: 'demo',
-    doStream: async ({ prompt }) => {
+    doStream: async ({ prompt, tools }) => {
+      const formOffered = (tools ?? []).some((tool) => tool.name === 'open_form');
       const messages = prompt as PromptMessage[];
       const last = messages.at(-1)!;
 
@@ -118,6 +119,9 @@ export function createDemoModel(options: { delayMs?: number } = {}) {
       }
       if (/\b(covek\w*|operater\w*|osob\w+|uzivo|reklamacij\w+|zalb\w+)\b/.test(folded)) {
         return toolReply('handoff_to_human', { summary: question.slice(0, 500) }, delayMs);
+      }
+      if (!formOffered && /\b(zakaz\w*|termin\w*|rezerv\w*|kontakt\w*|ponud\w*|pozov\w*|javite)\b/.test(folded)) {
+        return textReply('Za to se javite direktno, telefonom ili mejlom iz podataka na sajtu.', delayMs);
       }
       if (/\b(zakaz\w*|termin\w*|rezerv\w*)\b/.test(folded)) {
         return toolReply('open_form', { kind: 'booking', reason: question.slice(0, 190) }, delayMs);

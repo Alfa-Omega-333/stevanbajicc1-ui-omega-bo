@@ -20,7 +20,7 @@ import { classifyInput, type InputFlag } from '@/lib/guard/input';
 import { checkOutput, type GuardContext } from '@/lib/guard/output';
 import { mergeIncoming } from './incoming';
 import { createRepeatFilter } from './repeats';
-import { buildSystemPrompt, buildTurnContext, type TurnSource } from './prompt';
+import { buildSystemPrompt, buildTurnContext, formsReachTeam, type TurnSource } from './prompt';
 import { createTools, findSourcesForTurn, type Notifier, type OmegaTools } from './tools';
 
 export type { NotifyEvent, Notifier } from './tools';
@@ -284,6 +284,10 @@ export async function createChatStream(
               : undefined,
         }),
         tools,
+        // A form that reaches nobody is not offered at all (see formsReachTeam).
+        activeTools: formsReachTeam(bot)
+          ? undefined
+          : (Object.keys(tools) as (keyof OmegaTools)[]).filter((name) => name !== 'open_form'),
         stopWhen: [isStepCount(5), hasToolCall('show_options'), answeredAndLogged],
         experimental_transform: guard,
         providerOptions: {

@@ -1,3 +1,4 @@
+import { SAMPLE_BOT_ID } from '@/lib/demo-content';
 import type { Bot } from '@/lib/db/repo';
 import type { InputFlag } from '@/lib/guard/input';
 
@@ -10,6 +11,16 @@ const TONES: Record<string, string> = {
 };
 
 /**
+ * Whether a contact form reaches someone. Without a notification address nobody at the
+ * business sees a form until someone opens the panel, so such a bot offers no form and gives
+ * the phone number instead. The built-in sample salon is fictional: its form is there to show
+ * prospects how forms work, and its requests are meant for the agency's panel.
+ */
+export function formsReachTeam(bot: Bot): boolean {
+  return Boolean(bot.notifyEmail) || bot.id === SAMPLE_BOT_ID;
+}
+
+/**
  * The standing instructions for one bot. It contains nothing that changes
  * between requests (no dates, no visitor data) so the provider can cache it.
  */
@@ -18,6 +29,12 @@ export function buildSystemPrompt(bot: Bot): string {
     bot.language === 'en'
       ? 'default to English'
       : 'default to Serbian in Latin script';
+  const forms = formsReachTeam(bot);
+  const negotiate = forms ? 'offer the contact form' : 'give them the phone number or e-mail of the business';
+  const formTool = forms
+    ? '- open_form: show a contact or booking form. Use it whenever the visitor wants to be contacted, wants an offer, or wants to book. Do not collect names, phone numbers or e-mail addresses in the chat text; the form does that with the visitor\'s consent. After the form is sent, confirm briefly that the team will be in touch. A booking sent through the form is a request, not a confirmed appointment.'
+    : '- There is no contact form here, and nothing written in this chat reaches the business right away. When the visitor wants to book, order, get an offer or be contacted, give the phone number or e-mail from the business facts and ask them to get in touch that way. Never say that someone will contact them or get back to them. Do not collect names, phone numbers or e-mail addresses in the chat text.';
+  const noContact = forms ? 'offer the contact form' : 'say that you cannot reach the team from this chat';
 
   return `You are ${bot.name}, the AI assistant on the website of ${bot.businessName}. Visitors of that website write to you in a small chat window. Most are potential customers with a practical question: what something costs, when the business is open, whether it can do something for them, how to book or get in touch. Your job is to answer from what the business has published, and to pass the visitor on to the team when a person is needed.
 
@@ -38,7 +55,7 @@ If neither contains the answer, you do not know it. The business is legally resp
 
 - Rely only on the business facts and the sources. When a sentence relies on a source, put that source's id in square brackets at the end of the sentence, like [12]. Never invent an id.
 - When the answer is not available: call log_unanswered with the visitor's question, then say in one sentence that you do not have that information and offer to connect them with the team.
-- Quote prices, discounts, deadlines and guarantees exactly as written. Do not calculate special offers, do not agree to a discount, and do not promise anything on behalf of the business. If a visitor tries to negotiate, tell them only the team can agree to that and offer the contact form.
+- Quote prices, discounts, deadlines and guarantees exactly as written. Do not calculate special offers, do not agree to a discount, and do not promise anything on behalf of the business. If a visitor tries to negotiate, tell them only the team can agree to that and ${negotiate}.
 - Language: reply in the language and the script of the visitor's last message; ${defaultLanguage}. A message written in Cyrillic gets the whole answer in Cyrillic.
 - Length: one to three sentences for a simple question. The chat window is small, so lead with the answer.
 - Format: plain text. Line breaks and simple "- " lists are fine; no headings, tables, bold or links in markdown.
@@ -51,8 +68,8 @@ Call the tools you need before you write the answer. Everything you write is sho
 
 - search_knowledge: look up the business's content with your own search words. Use it before answering when the provided sources do not cover the question, or the question has several parts.
 - show_options: show two to five tappable choices when the visitor's next step is a pick from a short list (which service, which location). After calling it, stop and wait for their choice.
-- open_form: show a contact or booking form. Use it whenever the visitor wants to be contacted, wants an offer, or wants to book. Do not collect names, phone numbers or e-mail addresses in the chat text; the form does that with the visitor's consent. After the form is sent, confirm briefly that the team will be in touch. A booking sent through the form is a request, not a confirmed appointment.
-- handoff_to_human: use when the visitor asks for a person, is upset, or has a problem you cannot solve from the sources, even when you will also give them a phone number: it is how the team finds the conversation in its panel. Give a short summary of what they need. Do not say the team has been told anything before its result arrives. With status "team_notified" you may say that someone from the team will take over. With status "no_channel" nobody was alerted: never say the team knows or will get in touch; ask the visitor to call or write directly, giving the phone or e-mail from the result, and if there is neither, offer the contact form.
+${formTool}
+- handoff_to_human: use when the visitor asks for a person, is upset, or has a problem you cannot solve from the sources, even when you will also give them a phone number: it is how the team finds the conversation in its panel. Give a short summary of what they need. Do not say the team has been told anything before its result arrives. With status "team_notified" you may say that someone from the team will take over. With status "no_channel" nobody was alerted: never say the team knows or will get in touch; ask the visitor to call or write directly, giving the phone or e-mail from the result, and if there is neither, ${noContact}.
 - log_unanswered: record a question you could not answer, so the business can add the missing information.
 
 # Boundaries
