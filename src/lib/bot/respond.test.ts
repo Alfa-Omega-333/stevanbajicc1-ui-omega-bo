@@ -148,7 +148,7 @@ describe('createChatStream', () => {
 
   it('stores no empty text when the whole step after a tool call was a repeat', async () => {
     const model = scriptedModel([
-      { text: 'Nemam podatak o parkingu. ', toolName: 'log_unanswered', input: { question: 'Imate li parking?' } },
+      { text: 'Nemam podatak o parkingu. ', toolName: 'search_knowledge', input: { query: 'parking' } },
       { text: 'Nemam podatak o parkingu.' },
     ]);
     const { text } = await run(model, user('u1', 'Imate li parking?'));
@@ -161,6 +161,28 @@ describe('createChatStream', () => {
     const next = scriptedModel([{ text: 'Radimo od 9 do 17 časova. ' }]);
     await run(next, user('u2', 'Kada radite?'));
     expect(promptText(next, 0)).not.toContain('"text":""');
+  });
+
+  it('ends the answer after logging an unanswered question it has already answered', async () => {
+    const model = scriptedModel([
+      { text: 'Nemam podatak o parkingu. ', toolName: 'log_unanswered', input: { question: 'Imate li parking?' } },
+      { text: 'Nažalost, o parkingu nemam informaciju. Pozovite nas na 021 555 333.' },
+    ]);
+    const { text } = await run(model, user('u1', 'Imate li parking?'));
+    expect(model.doStreamCalls).toHaveLength(1);
+    expect(text).toBe('Nemam podatak o parkingu. ');
+    const events = await repo.listEvents(db, bot.id, { kind: 'unanswered' });
+    expect(events.map((e) => e.detail)).toEqual([{ question: 'Imate li parking?' }]);
+  });
+
+  it('still writes the answer when the question is logged before any text', async () => {
+    const model = scriptedModel([
+      { toolName: 'log_unanswered', input: { question: 'Imate li parking?' } },
+      { text: 'Nemam podatak o parkingu. ' },
+    ]);
+    const { text } = await run(model, user('u1', 'Imate li parking?'));
+    expect(model.doStreamCalls).toHaveLength(2);
+    expect(text).toBe('Nemam podatak o parkingu. ');
   });
 
   it('lets the answer repeat a guest-facing line that the rules share with the published facts', async () => {
