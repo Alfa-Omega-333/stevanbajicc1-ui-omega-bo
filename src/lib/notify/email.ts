@@ -42,12 +42,13 @@ export function renderNotification(event: NotifyEvent, appUrl: string): Mail {
 /**
  * Sends notifications through Resend when RESEND_API_KEY is set and the bot
  * has a notification address. A failed e-mail never breaks the conversation;
- * the contact is already stored and visible in the admin panel.
+ * the contact is already stored and visible in the admin panel. Resolves false
+ * whenever no e-mail went out, so the bot does not claim the team knows.
  */
 export function createNotifier(env: { apiKey?: string; from?: string; appUrl: string }): Notifier {
   return async (event) => {
     const to = event.bot.notifyEmail;
-    if (!env.apiKey || !to) return;
+    if (!env.apiKey || !to) return false;
     const mail = renderNotification(event, env.appUrl);
     try {
       const response = await fetch('https://api.resend.com/emails', {
@@ -61,8 +62,10 @@ export function createNotifier(env: { apiKey?: string; from?: string; appUrl: st
         }),
       });
       if (!response.ok) console.error('[notify] Resend refused the e-mail:', response.status);
+      return response.ok;
     } catch (error) {
       console.error('[notify] Could not send the e-mail:', error instanceof Error ? error.message : error);
+      return false;
     }
   };
 }

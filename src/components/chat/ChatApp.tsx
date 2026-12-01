@@ -541,7 +541,8 @@ function Message({ message, isLast, busy, t, write, privacyUrl, onPick, onLead, 
           }
 
           case 'tool-handoff_to_human':
-            return part.state === 'output-available' ? (
+            // Only when someone was actually alerted; otherwise the answer gives the direct contact.
+            return part.state === 'output-available' && part.output.status === 'team_notified' ? (
               <p key={index} className={styles.status} data-kind="handoff">
                 {t.teamNotified}
               </p>

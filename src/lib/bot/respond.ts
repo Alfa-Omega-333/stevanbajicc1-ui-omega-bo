@@ -18,6 +18,7 @@ import { createSentenceGate } from '@/lib/guard/gate';
 import { classifyInput, type InputFlag } from '@/lib/guard/input';
 import { checkOutput, type GuardContext } from '@/lib/guard/output';
 import { mergeIncoming } from './incoming';
+import { createRepeatFilter } from './repeats';
 import { buildSystemPrompt, buildTurnContext, type TurnSource } from './prompt';
 import { createTools, findSourcesForTurn, type Notifier, type OmegaTools } from './tools';
 
@@ -111,7 +112,7 @@ export async function createChatStream(
   const { db } = deps;
   const { bot, conversation } = turn;
   const now = deps.now ?? (() => new Date());
-  const notify: Notifier = deps.notify ?? (async () => {});
+  const notify: Notifier = deps.notify ?? (async () => false);
   const texts = TEXTS[bot.language];
 
   const history = (await repo.loadMessages(db, conversation.id)) as OmegaUIMessage[];
@@ -180,21 +181,48 @@ export async function createChatStream(
     },
   });
 
-  const guard = <TOOLS extends ToolSet>() =>
-    new TransformStream<TextStreamPart<TOOLS>, TextStreamPart<TOOLS>>({
+  // Text the model repeats after a tool call is dropped before the check, so it is neither
+  // shown twice nor counted twice.
+  const repeats = createRepeatFilter();
+
+  const guard = <TOOLS extends ToolSet>() => {
+    // A text part is opened only once it has something to show. A step whose text was all
+    // dropped then leaves no empty part behind, which the model API would refuse next turn.
+    const unopened = new Map<string, TextStreamPart<TOOLS>>();
+    return new TransformStream<TextStreamPart<TOOLS>, TextStreamPart<TOOLS>>({
       transform(chunk, controller) {
-        if (chunk.type === 'text-delta') {
-          const safe = gate.push(chunk.text);
-          if (safe) controller.enqueue({ ...chunk, text: safe });
-          return;
-        }
-        if (chunk.type === 'text-end') {
-          const rest = gate.flush();
-          if (rest) controller.enqueue({ type: 'text-delta', id: chunk.id, text: rest });
+        const show = (id: string, text: string, from?: TextStreamPart<TOOLS> & { type: 'text-delta' }) => {
+          if (!text) return;
+          const start = unopened.get(id);
+          if (start) {
+            controller.enqueue(start);
+            unopened.delete(id);
+          }
+          controller.enqueue(from ? { ...from, text } : { type: 'text-delta', id, text });
+        };
+        switch (chunk.type) {
+          case 'start-step':
+            repeats.nextStep();
+            break;
+          case 'text-start':
+            unopened.set(chunk.id, chunk);
+            return;
+          case 'text-delta': {
+            const fresh = repeats.push(chunk.text);
+            if (fresh) show(chunk.id, gate.push(fresh), chunk);
+            return;
+          }
+          case 'text-end': {
+            const rest = repeats.flush();
+            show(chunk.id, (rest ? gate.push(rest) : '') + gate.flush());
+            if (unopened.delete(chunk.id)) return;
+            break;
+          }
         }
         controller.enqueue(chunk);
       },
     });
+  };
 
   let usage = { inputTokens: 0, outputTokens: 0 };
 

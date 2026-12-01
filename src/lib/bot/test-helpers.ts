@@ -7,9 +7,10 @@ const usage = {
   outputTokens: { total: 20, text: 20, reasoning: undefined },
 };
 
-export type ScriptedStep =
-  | { text: string | string[] }
-  | { toolName: string; input: Record<string, unknown>; toolCallId?: string };
+type ScriptedText = { text: string | string[] };
+type ScriptedToolCall = { toolName: string; input: Record<string, unknown>; toolCallId?: string };
+/** One model step: text, a tool call, or text followed by a tool call. */
+export type ScriptedStep = ScriptedText | ScriptedToolCall | (ScriptedText & ScriptedToolCall);
 
 /** A model that replies with the given steps, one per call, in order. */
 export function scriptedModel(steps: ScriptedStep[]): MockLanguageModelV4 {
@@ -22,16 +23,17 @@ export function scriptedModel(steps: ScriptedStep[]): MockLanguageModelV4 {
         chunks.push({ type: 'text-start', id: 't1' });
         for (const delta of pieces) chunks.push({ type: 'text-delta', id: 't1', delta });
         chunks.push({ type: 'text-end', id: 't1' });
-        chunks.push({ type: 'finish', finishReason: { unified: 'stop', raw: undefined }, logprobs: undefined, usage });
-      } else {
+      }
+      if ('toolName' in step) {
         chunks.push({
           type: 'tool-call',
           toolCallId: step.toolCallId ?? `call-${++callCounter}`,
           toolName: step.toolName,
           input: JSON.stringify(step.input),
         });
-        chunks.push({ type: 'finish', finishReason: { unified: 'tool-calls', raw: undefined }, logprobs: undefined, usage });
       }
+      const finishReason = 'toolName' in step ? 'tool-calls' : 'stop';
+      chunks.push({ type: 'finish', finishReason: { unified: finishReason, raw: undefined }, logprobs: undefined, usage });
       return { stream: simulateReadableStream({ chunks: chunks as never[] }) };
     }),
   });

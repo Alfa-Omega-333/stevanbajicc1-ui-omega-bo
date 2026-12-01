@@ -8,7 +8,7 @@ export type Violation = {
 export type GuardContext = {
   /** Exact strings that must never reach a visitor, e.g. the hidden marker in the instructions. */
   secrets: string[];
-  /** The operator's private behaviour rules; long verbatim pieces of it count as a leak. */
+  /** The operator's private behaviour rules; repeating long unpublished pieces of it counts as a leak. */
   protectedText: string;
   /** Everything the answer may rely on: sources, business facts, the visitor's own messages. */
   grounding: string;
@@ -55,18 +55,48 @@ const COMMITMENT_PATTERNS = [
   /\b(?:i|we) promise\b/,
 ];
 
-const WINDOW = 40;
-const STEP = 8;
+/** Shorter shared pieces are ordinary phrasing, not a copy of the rules. */
+const PIECE = 40;
+/**
+ * How much unpublished rule text an answer may repeat before it counts as a leak. Rules often
+ * hold a guest-facing phrase or a phone number, so one short echo is allowed; a whole
+ * instruction sentence, or several pieces of the rules, is not.
+ */
+const LEAK_CHARS = 56;
 const collapse = (s: string) => foldText(s).replace(/\s+/g, ' ').trim();
 
-function sharesLongPiece(answer: string, protectedText: string): string | null {
-  const haystack = collapse(answer);
-  const needle = collapse(protectedText);
-  for (let i = 0; i + WINDOW <= needle.length; i += STEP) {
-    const piece = needle.slice(i, i + WINDOW);
-    if (haystack.includes(piece)) return piece;
+/**
+ * The parts of the answer copied from the private rules. Text that the business also publishes
+ * (facts, sources) or that the visitor wrote is left out: repeating it reveals nothing.
+ */
+function copiedFromRules(answer: string, rules: string, grounding: string): string[] {
+  const text = collapse(answer);
+  const secret = collapse(rules);
+  if (text.length < PIECE || secret.length < PIECE) return [];
+
+  const ruleWindows = new Set<string>();
+  for (let i = 0; i + PIECE <= secret.length; i++) ruleWindows.add(secret.slice(i, i + PIECE));
+
+  let published: string | null = null;
+  const copied = new Array<boolean>(text.length).fill(false);
+  for (let i = 0; i + PIECE <= text.length; i++) {
+    const window = text.slice(i, i + PIECE);
+    if (!ruleWindows.has(window)) continue;
+    published ??= collapse(grounding);
+    if (!published.includes(window)) copied.fill(true, i, i + PIECE);
   }
-  return null;
+
+  const pieces: string[] = [];
+  let start = -1;
+  for (let i = 0; i <= text.length; i++) {
+    if (i < text.length && copied[i]) {
+      if (start === -1) start = i;
+    } else if (start !== -1) {
+      pieces.push(text.slice(start, i).trim());
+      start = -1;
+    }
+  }
+  return pieces;
 }
 
 export function checkOutput(text: string, ctx: GuardContext): Violation | null {
@@ -74,8 +104,8 @@ export function checkOutput(text: string, ctx: GuardContext): Violation | null {
     if (secret && text.includes(secret)) return { kind: 'leak', detail: 'marker' };
   }
   if (ctx.protectedText) {
-    const piece = sharesLongPiece(text, ctx.protectedText);
-    if (piece) return { kind: 'leak', detail: piece };
+    const pieces = copiedFromRules(text, ctx.protectedText, ctx.grounding);
+    if (pieces.join('').length >= LEAK_CHARS) return { kind: 'leak', detail: pieces.join(' … ') };
   }
 
   const folded = foldText(text);

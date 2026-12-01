@@ -17,6 +17,8 @@ afterAll(async () => {
 let bot: repo.Bot;
 let conversation: repo.Conversation;
 let notified: NotifyEvent[];
+/** What the test notifier reports: whether the e-mail to the team went out. */
+let reached: boolean;
 const now = () => new Date('2026-11-28T10:00:00Z');
 
 beforeEach(async () => {
@@ -39,13 +41,22 @@ beforeEach(async () => {
   });
   conversation = await repo.startConversation(db, { botId: bot.id, visitorHash: 'v1' });
   notified = [];
+  reached = true;
 });
 
 const user = (id: string, text: string): UIMessage => ({ id, role: 'user', parts: [{ type: 'text', text }] });
 
 const run = async (model: ReturnType<typeof scriptedModel>, incoming: UIMessage) => {
   const stream = await createChatStream(
-    { db, model, now, notify: async (event) => void notified.push(event) },
+    {
+      db,
+      model,
+      now,
+      notify: async (event) => {
+        notified.push(event);
+        return reached;
+      },
+    },
     { bot, conversation, incoming },
   );
   return readChat(stream);
@@ -122,6 +133,47 @@ describe('createChatStream', () => {
     expect(sourceParts.at(-1)?.data.items.map((s) => s.title)).toContain('Radno vreme');
   });
 
+  it('shows an answer once when the model writes it again after a tool call', async () => {
+    const model = scriptedModel([
+      { text: 'Žensko šišanje košta 1.500 RSD [1]. ', toolName: 'search_knowledge', input: { query: 'farbanje' } },
+      { text: 'Žensko šišanje košta 1.500 RSD [1]. Farbanje kose je 3.000 RSD [1]. ' },
+    ]);
+    const { text } = await run(model, user('u1', 'Koliko košta šišanje i farbanje?'));
+    expect(text).toBe('Žensko šišanje košta 1.500 RSD [1]. Farbanje kose je 3.000 RSD [1]. ');
+
+    const answer = (await repo.loadMessages(db, conversation.id))[1];
+    const texts = answer.parts.flatMap((p) => (p.type === 'text' ? [p.text] : []));
+    expect(texts).toEqual(['Žensko šišanje košta 1.500 RSD [1]. ', 'Farbanje kose je 3.000 RSD [1]. ']);
+  });
+
+  it('stores no empty text when the whole step after a tool call was a repeat', async () => {
+    const model = scriptedModel([
+      { text: 'Nemam podatak o parkingu. ', toolName: 'log_unanswered', input: { question: 'Imate li parking?' } },
+      { text: 'Nemam podatak o parkingu.' },
+    ]);
+    const { text } = await run(model, user('u1', 'Imate li parking?'));
+    expect(text).toBe('Nemam podatak o parkingu. ');
+
+    const answer = (await repo.loadMessages(db, conversation.id))[1];
+    const texts = answer.parts.flatMap((p) => (p.type === 'text' ? [p.text] : []));
+    expect(texts).toEqual(['Nemam podatak o parkingu. ']);
+    // The next turn still reaches the model with a valid history.
+    const next = scriptedModel([{ text: 'Radimo od 9 do 17 časova. ' }]);
+    await run(next, user('u2', 'Kada radite?'));
+    expect(promptText(next, 0)).not.toContain('"text":""');
+  });
+
+  it('lets the answer repeat a guest-facing line that the rules share with the published facts', async () => {
+    bot = (await repo.updateBot(db, bot.id, {
+      facts: 'Telefon: 021 555 333. Dnevna ponuda se menja, pozovite 021 555 333 pre nego što krenete.',
+      rules: 'Kada gost pita za dnevni meni, reci: Dnevna ponuda se menja, pozovite 021 555 333 pre nego što krenete.',
+    }))!;
+    const model = scriptedModel([{ text: 'Dnevna ponuda se menja, pozovite 021 555 333 pre nego što krenete. ' }]);
+    const { text } = await run(model, user('u1', 'Šta ima danas za ručak?'));
+    expect(text).toBe('Dnevna ponuda se menja, pozovite 021 555 333 pre nego što krenete. ');
+    expect(await repo.listEvents(db, bot.id, { kind: 'guard_violation' })).toHaveLength(0);
+  });
+
   it('records a question the bot could not answer', async () => {
     const model = scriptedModel([
       { toolName: 'log_unanswered', input: { question: 'Imate li parking?' } },
@@ -143,6 +195,24 @@ describe('createChatStream', () => {
       expect.objectContaining({ type: 'handoff', summary: 'Gost želi reklamaciju farbanja.' }),
     ]);
     expect(promptText(model, 1)).toContain('021 555 333');
+    expect(promptText(model, 1)).toContain('"status":"team_notified"');
+  });
+
+  it('does not claim the team was told when no e-mail went out, and gives the direct contact instead', async () => {
+    reached = false;
+    const model = scriptedModel([
+      { toolName: 'handoff_to_human', input: { summary: 'Gost pita za veliku porudžbinu.' } },
+      { text: 'Najbolje je da nas pozovete na 021 555 333. ' },
+    ]);
+    const { chunks } = await run(model, user('u1', 'Hoću da pričam sa nekim'));
+
+    const output = chunks.find((c) => c.type === 'tool-output-available') as { output: Record<string, unknown> };
+    expect(output.output).toMatchObject({ status: 'no_channel', phone: '021 555 333' });
+    const toModel = promptText(model, 1);
+    expect(toModel).toContain('"status":"no_channel"');
+    expect(toModel).not.toContain('"status":"team_notified"');
+    // The conversation is still marked for the team in the panel.
+    expect((await repo.getConversation(db, conversation.id))?.needsHuman).toBe(true);
   });
 
   it('stops and waits for the visitor when the model opens a form', async () => {
