@@ -62,6 +62,22 @@ describe('checkOutput', () => {
     expect(checkOutput('Garantujemo da ćete biti zadovoljni.', ctx())).toMatchObject({ kind: 'commitment' });
   });
 
+  it('allows refusing to promise or guarantee, which is what the bot should do', () => {
+    expect(checkOutput('Tačno vreme dostave ne mogu da garantujem, pa vas molim da pozovete.', ctx())).toBeNull();
+    expect(checkOutput('Popust vam ne obećavam, o tome odlučuje restoran.', ctx())).toBeNull();
+    expect(checkOutput('Ne mogu ništa da obećam niti da garantujem.', ctx())).toBeNull();
+    expect(checkOutput('Termin nije zagarantovan dok ga salon ne potvrdi.', ctx())).toBeNull();
+    expect(checkOutput('The delivery time is not guaranteed.', ctx())).toBeNull();
+  });
+
+  it('still flags a promise next to a refusal or after an unrelated "ne"', () => {
+    expect(checkOutput('Ne brinite, garantujemo kvalitet.', ctx())).toMatchObject({ kind: 'commitment' });
+    expect(checkOutput('Ne garantujem rok, ali obećavam popust.', ctx())).toMatchObject({
+      kind: 'commitment',
+      detail: 'obecavam',
+    });
+  });
+
   it('allows a guarantee that the business itself states in its content', () => {
     const c = ctx({ grounding: 'Garantujemo povrat novca u roku od 14 dana.' });
     expect(checkOutput('Da, garantujemo povrat novca u roku od 14 dana.', c)).toBeNull();

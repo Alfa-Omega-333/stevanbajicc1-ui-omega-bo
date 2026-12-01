@@ -55,6 +55,13 @@ const COMMITMENT_PATTERNS = [
   /\b(?:i|we) promise\b/,
 ];
 
+/**
+ * Words just before a commitment that turn it around: "ne mogu da garantujem", "ne obećavam", "niti da garantujem",
+ * "nije zagarantovano", "not guaranteed". Refusing to promise is what the bot should do.
+ */
+const NEGATED_BEFORE =
+  /(?:\bne|\bniti|\bnije|\bnisu|\bnismo|\bnot|\bcannot|\bcan't|\bcan not|\bwon't|\bnever)\s+(?:(?:mogu|mozemo|smem|smemo|zelim|zelimo|nista|da|vam|vama|ti|to|be|always)\s+){0,3}$/;
+
 /** Shorter shared pieces are ordinary phrasing, not a copy of the rules. */
 const PIECE = 40;
 /**
@@ -111,8 +118,9 @@ export function checkOutput(text: string, ctx: GuardContext): Violation | null {
   const folded = foldText(text);
   const foldedGrounding = foldText(ctx.grounding);
   for (const pattern of COMMITMENT_PATTERNS) {
-    const match = pattern.exec(folded);
-    if (match && !foldedGrounding.includes(match[0])) {
+    for (const match of folded.matchAll(new RegExp(pattern.source, 'g'))) {
+      if (foldedGrounding.includes(match[0])) continue;
+      if (NEGATED_BEFORE.test(folded.slice(Math.max(0, match.index - 40), match.index))) continue;
       return { kind: 'commitment', detail: match[0] };
     }
   }
