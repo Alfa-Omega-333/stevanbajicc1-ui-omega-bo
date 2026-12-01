@@ -10,7 +10,8 @@ export type NotifyEvent =
   | { type: 'handoff'; bot: repo.Bot; conversation: repo.Conversation; summary: string }
   | { type: 'lead'; bot: repo.Bot; lead: repo.Lead };
 
-export type Notifier = (event: NotifyEvent) => Promise<void>;
+/** Resolves true only when the message reached the team (an e-mail was accepted for delivery). */
+export type Notifier = (event: NotifyEvent) => Promise<boolean>;
 
 export type ToolContext = {
   db: Db;
@@ -84,7 +85,7 @@ export function createTools(ctx: ToolContext) {
 
     handoff_to_human: tool({
       description:
-        'Notify the team that this visitor needs a person. Returns how the visitor can reach the team directly.',
+        'Pass this conversation to the team because the visitor needs a person. Returns whether the team was alerted (status "team_notified" or "no_channel") and how the visitor can reach the team directly.',
       inputSchema: z.object({ summary: z.string().min(3).max(600) }),
       execute: async ({ summary }) => {
         await repo.markConversation(ctx.db, ctx.conversation.id, { needsHuman: true });
@@ -94,11 +95,15 @@ export function createTools(ctx: ToolContext) {
           kind: 'handoff',
           detail: { summary },
         });
-        await ctx.notify({ type: 'handoff', bot: ctx.bot, conversation: ctx.conversation, summary });
+        const reached = await ctx.notify({ type: 'handoff', bot: ctx.bot, conversation: ctx.conversation, summary });
+        const direct = { phone: ctx.bot.handoffPhone, email: ctx.bot.handoffEmail };
+        if (reached) return { status: 'team_notified' as const, ...direct };
+        // Without a notification address (or when the e-mail fails) the conversation is only
+        // marked in the panel, so the visitor must not be told that anyone knows.
         return {
-          status: 'team_notified',
-          phone: ctx.bot.handoffPhone,
-          email: ctx.bot.handoffEmail,
+          status: 'no_channel' as const,
+          ...direct,
+          note: 'Nobody on the team was alerted. Do not say the team was notified or will get in touch. Ask the visitor to call or write directly using the phone or e-mail here; if there is neither, offer the contact form.',
         };
       },
     }),

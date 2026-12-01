@@ -16,7 +16,7 @@ type Options = {
 };
 
 // A dot inside "1.500" is followed by a digit, so it never matches.
-const SENTENCE_END = /[.!?…]+["')\]»]*\s+|\n+/g;
+export const SENTENCE_END = /[.!?…]+["')\]»]*\s+|\n+/g;
 
 /**
  * Streams text one finished sentence at a time, so a sentence that breaks a

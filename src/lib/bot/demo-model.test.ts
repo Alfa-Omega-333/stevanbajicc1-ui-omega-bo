@@ -65,5 +65,7 @@ describe('demo model (stand-in used when no AI key is configured)', () => {
     const { text } = await ask('u1', 'Mogu li da razgovaram sa čovekom?');
     expect((await repo.getConversation(db, conversation.id))?.needsHuman).toBe(true);
     expect(text).toContain('021 555 333');
+    // No e-mail went out in this setup, so the reply must not say the team was told.
+    expect(text).not.toMatch(/obavestio/i);
   });
 });

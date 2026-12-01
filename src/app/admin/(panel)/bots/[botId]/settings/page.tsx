@@ -89,8 +89,10 @@ export default async function SettingsPage(props: {
             <label htmlFor="rules">Interna pravila</label>
             <textarea id="rules" name="rules" rows={4} maxLength={4000} defaultValue={bot.rules} />
             <span className={styles.help}>
-              Uputstva samo za asistenta, na primer „ne pominji konkurenciju“. Posetilac ih ne vidi, a provera sprečava da
-              budu ispisana.
+              Pišite ih kao uputstva asistentu, na primer „ne pominji konkurenciju“ ili „za dostavu van grada uputi gosta da
+              pozove restoran“. Posetilac ih ne vidi, a provera sprečava da budu ispisana: odgovor koji doslovno ponovi duži
+              deo pravila zamenjuje se ponudom za kontakt sa timom. Rečenice koje gost treba da pročita (telefon, napomena da
+              se ponuda menja) upišite u osnovne podatke iznad.
             </span>
           </div>
           <label className={styles.check}>
@@ -137,7 +139,10 @@ export default async function SettingsPage(props: {
           <div className={styles.field} data-invalid={bad('notifyEmail')}>
             <label htmlFor="notifyEmail">Adresa na koju stižu novi kontakti</label>
             <input id="notifyEmail" name="notifyEmail" type="email" defaultValue={bot.notifyEmail ?? ''} />
-            <span className={styles.help}>Ako ostane prazno, kontakti se vide samo u panelu.</span>
+            <span className={styles.help}>
+              Ovde stižu i novi kontakti i zahtevi za osobu iz tima. Ako ostane prazno, sve se vidi samo u panelu, a asistent
+              posetiocu ne kaže da je tim obavešten, već mu daje telefon ili e-mail ispod.
+            </span>
           </div>
           <div className={styles.pair}>
             <div className={styles.field} data-invalid={bad('handoffPhone')}>

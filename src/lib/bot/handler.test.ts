@@ -33,7 +33,10 @@ beforeEach(async () => {
     selfOrigin: 'https://omega.example',
     demo: false,
     resolveModel: () => scriptedModel([{ text: 'Dobar dan! ' }]),
-    notify: async (event) => void notified.push(event),
+    notify: async (event) => {
+      notified.push(event);
+      return true;
+    },
   };
 });
 

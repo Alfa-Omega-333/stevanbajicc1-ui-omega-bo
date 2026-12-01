@@ -69,6 +69,14 @@ function afterTool(part: Part, delayMs: number) {
       return textReply('Nemam taj podatak. Ako želite, ostavite kontakt i neko iz tima će vam se javiti.', delayMs);
     case 'handoff_to_human': {
       const direct = [value.phone, value.email].filter(Boolean).join(' ili ');
+      if (value.status !== 'team_notified') {
+        return textReply(
+          direct
+            ? `Za ovo je najbolje da se direktno javite timu: ${direct}.`
+            : 'Trenutno ne mogu da obavestim tim. Ako želite da vas pozovu, recite i otvoriću formu za kontakt.',
+          delayMs,
+        );
+      }
       return textReply(
         `Obavestio sam tim i neko će preuzeti razgovor.${direct ? ` Možete nas dobiti i direktno: ${direct}.` : ''}`,
         delayMs,

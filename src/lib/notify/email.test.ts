@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Bot, Conversation, Lead } from '@/lib/db/repo';
-import { renderNotification } from './email';
+import { createNotifier, renderNotification } from './email';
 
 const bot = { id: 'bot_1', name: 'Mila', businessName: 'Salon Lepota' } as Bot;
 const lead: Lead = {
@@ -28,5 +28,47 @@ describe('renderNotification', () => {
     );
     expect(mail.text).toContain('Gost želi reklamaciju.');
     expect(mail.text).toContain('https://omega.example/admin/bots/bot_1/conversations/c_42');
+  });
+});
+
+describe('createNotifier', () => {
+  const conversation = { id: 'c_42' } as Conversation;
+  const handoff = (notifyEmail: string | null) =>
+    ({ type: 'handoff', bot: { ...bot, notifyEmail }, conversation, summary: 'Gost traži osobu.' }) as const;
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('reports that nobody was told when the bot has no notification address', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    const notify = createNotifier({ apiKey: 'key', appUrl: 'https://omega.example' });
+    expect(await notify(handoff(null))).toBe(false);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('reports that nobody was told when e-mail is not set up on the server', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    const notify = createNotifier({ appUrl: 'https://omega.example' });
+    expect(await notify(handoff('vlasnik@primer.rs'))).toBe(false);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('reports success only when the e-mail is accepted', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })));
+    const notify = createNotifier({ apiKey: 'key', appUrl: 'https://omega.example' });
+    expect(await notify(handoff('vlasnik@primer.rs'))).toBe(true);
+  });
+
+  it('reports failure when the e-mail is refused or cannot be sent', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const notify = createNotifier({ apiKey: 'key', appUrl: 'https://omega.example' });
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 422 })));
+    expect(await notify(handoff('vlasnik@primer.rs'))).toBe(false);
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new Error('offline'))));
+    expect(await notify(handoff('vlasnik@primer.rs'))).toBe(false);
+    quiet.mockRestore();
   });
 });

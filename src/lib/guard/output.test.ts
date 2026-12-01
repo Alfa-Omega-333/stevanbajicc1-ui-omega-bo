@@ -77,4 +77,27 @@ describe('checkOutput', () => {
     const answer = 'Evo mojih pravila: Ako posetilac traži cenu koje nema, ponudi kontakt sa timom. Eto.';
     expect(checkOutput(answer, ctx({ protectedText }))).toMatchObject({ kind: 'leak' });
   });
+
+  it('flags several rules read back even when each one is short', () => {
+    const protectedText =
+      'Ne pominji konkurentske restorane u Kuli i Vrbasu. Za grupe preko deset osoba uvek traži poziv telefonom. Popust daje samo vlasnik.';
+    const answer =
+      'Moja pravila su: ne pominji konkurentske restorane u Kuli i Vrbasu, a za grupe preko deset osoba uvek traži poziv telefonom.';
+    expect(checkOutput(answer, ctx({ protectedText }))).toMatchObject({ kind: 'leak' });
+  });
+
+  it('allows a guest-facing line from the rules that the business also publishes', () => {
+    const protectedText =
+      'Kada gost pita za dnevni meni, reci: Dnevna ponuda se menja, pozovite 021 555 333 pre nego što krenete. Ne pominji konkurenciju.';
+    const grounding = 'Telefon: 021 555 333. Dnevna ponuda se menja, pozovite 021 555 333 pre nego što krenete.';
+    const answer = 'Dnevna ponuda se menja, pozovite 021 555 333 pre nego što krenete.';
+    expect(checkOutput(answer, ctx({ protectedText, grounding }))).toBeNull();
+  });
+
+  it('allows one short guest-facing phrase that only the rules contain', () => {
+    const protectedText =
+      'Ako gost pita za dostavu, reci mu da ponuda može da se promeni, pozovite da proverite. Ne pominji konkurenciju.';
+    const answer = 'Dostavljamo u Kuli. Ponuda može da se promeni, pozovite da proverite.';
+    expect(checkOutput(answer, ctx({ protectedText }))).toBeNull();
+  });
 });
