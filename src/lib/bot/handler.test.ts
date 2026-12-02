@@ -70,6 +70,16 @@ describe('handleSession', () => {
     expect(body.bot).not.toHaveProperty('rules');
   });
 
+  it('tells the window how a visitor reaches a person, without the address that alerts the team', async () => {
+    expect((await openSession()).body.bot.contact).toEqual({ team: false, phone: null, email: null });
+    bot = (await repo.updateBot(db, bot.id, { handoffPhone: '064 147 96 67' }))!;
+    expect((await openSession()).body.bot.contact).toEqual({ team: false, phone: '064 147 96 67', email: null });
+    bot = (await repo.updateBot(db, bot.id, { notifyEmail: 'vlasnik@salon.rs' }))!;
+    const { body } = await openSession();
+    expect(body.bot.contact).toEqual({ team: true, phone: '064 147 96 67', email: null });
+    expect(JSON.stringify(body)).not.toContain('vlasnik@salon.rs');
+  });
+
   it('answers 404 for an unknown or switched-off bot', async () => {
     const unknown = await handleSession(deps, post('/api/session', { botId: 'bot_nepostoji000000', visitorId: VISITOR }));
     expect(unknown.status).toBe(404);

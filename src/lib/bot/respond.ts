@@ -17,11 +17,13 @@ import type { Db } from '@/lib/db/client';
 import * as repo from '@/lib/db/repo';
 import { createSentenceGate } from '@/lib/guard/gate';
 import { classifyInput, type InputFlag } from '@/lib/guard/input';
+import { dropInternalNotes } from '@/lib/guard/notes';
 import { checkOutput, type GuardContext } from '@/lib/guard/output';
+import { detectLanguage } from '@/lib/text/language';
 import { mergeIncoming } from './incoming';
 import { createRepeatFilter } from './repeats';
-import { buildSystemPrompt, buildTurnContext, formsReachTeam, type TurnSource } from './prompt';
-import { createTools, findSourcesForTurn, type Notifier, type OmegaTools } from './tools';
+import { buildSystemPrompt, buildTurnContext, formsReachTeam, teamAlertable, type TurnSource } from './prompt';
+import { createTools, findSourcesForTurn, TOOL_NAMES, type Notifier, type OmegaTools } from './tools';
 
 export type { NotifyEvent, Notifier } from './tools';
 
@@ -51,18 +53,50 @@ export type ChatTurn = {
 
 const TEXTS = {
   sr: {
-    fallback: 'Za ovo je najbolje da vas povežem sa našim timom, da dobijete tačan odgovor.',
+    fallbackTeam: 'Za ovo je najbolje da vas povežem sa našim timom, da dobijete tačan odgovor.',
+    fallbackForm: 'Za tačan odgovor na ovo najbolje je da ostavite kontakt kroz formu.',
+    fallbackDirect: (phone: string | null, email: string | null) =>
+      `Za tačan odgovor na ovo ${[phone && `pozovite nas na ${phone}`, email && `pišite nam na ${email}`].filter(Boolean).join(' ili ')}.`,
+    fallbackNone: 'Na ovo ne mogu pouzdano da odgovorim. Za tačan odgovor obratite nam se direktno.',
     limit: 'Trenutno ne mogu da odgovorim na nove poruke. Molimo vas da nas kontaktirate direktno.',
     error: 'Došlo je do greške. Pokušajte ponovo za koji trenutak.',
     contact: 'Kontakt',
   },
   en: {
-    fallback: 'For this it is best that I connect you with our team, so you get an exact answer.',
+    fallbackTeam: 'For this it is best that I connect you with our team, so you get an exact answer.',
+    fallbackForm: 'For an exact answer to this, please leave your contact through the form.',
+    fallbackDirect: (phone: string | null, email: string | null) =>
+      `For an exact answer to this, please ${[phone && `call us at ${phone}`, email && `write to us at ${email}`].filter(Boolean).join(' or ')}.`,
+    fallbackNone: 'I cannot answer this reliably. Please contact us directly for an exact answer.',
     limit: 'I cannot answer new messages right now. Please contact us directly.',
     error: 'Something went wrong. Please try again in a moment.',
     contact: 'Contact',
   },
 } as const;
+
+/**
+ * The sentence shown in place of one the guard stopped. It never promises a person the bot
+ * cannot reach: without a notification address it gives the direct contact instead.
+ */
+export function guardFallback(bot: repo.Bot, texts: (typeof TEXTS)['sr' | 'en']): string {
+  if (teamAlertable(bot)) return texts.fallbackTeam;
+  if (formsReachTeam(bot)) return texts.fallbackForm;
+  if (bot.handoffPhone || bot.handoffEmail) return texts.fallbackDirect(bot.handoffPhone, bot.handoffEmail);
+  return texts.fallbackNone;
+}
+
+/** Fixed texts in the language of the visitor's question when it is clear, else in the bot's. */
+function textsFor(bot: repo.Bot, question: string | null) {
+  return TEXTS[(question && detectLanguage(question)) || bot.language];
+}
+
+/** The tools the model is offered: a form or a handoff that would reach nobody is left out. */
+export function activeToolNames(bot: repo.Bot): (keyof OmegaTools)[] | undefined {
+  const off = new Set<keyof OmegaTools>();
+  if (!formsReachTeam(bot)) off.add('open_form');
+  if (!teamAlertable(bot)) off.add('handoff_to_human');
+  return off.size ? TOOL_NAMES.filter((name) => !off.has(name)) : undefined;
+}
 
 const FALLBACKS: Record<string, string[]> = {
   'anthropic/claude-opus-5.5': ['anthropic/claude-sonnet-5.5'],
@@ -129,10 +163,11 @@ export async function createChatStream(
   const { bot, conversation } = turn;
   const now = deps.now ?? (() => new Date());
   const notify: Notifier = deps.notify ?? (async () => false);
-  const texts = TEXTS[bot.language];
 
   const history = (await repo.loadMessages(db, conversation.id)) as OmegaUIMessage[];
   const messages = mergeIncoming(history, turn.incoming) as OmegaUIMessage[];
+  const lastQuestion = [...messages].reverse().find((m) => m.role === 'user');
+  const texts = textsFor(bot, lastQuestion ? textOf(lastQuestion) : null);
   const chunks = await repo.listChunks(db, bot.id);
   const isNewQuestion = turn.incoming.role === 'user';
 
@@ -180,7 +215,7 @@ export async function createChatStream(
 
   const violations: Promise<void>[] = [];
   const gate = createSentenceGate({
-    fallback: texts.fallback,
+    fallback: guardFallback(bot, texts),
     check: (_candidate, full) => checkOutput(full, guardContext()),
     onViolation: (violation) => {
       violations.push(
@@ -200,6 +235,24 @@ export async function createChatStream(
   // Text the model repeats after a tool call is dropped before the check, so it is neither
   // shown twice nor counted twice.
   const repeats = createRepeatFilter();
+
+  // A note the model writes to itself ("Visitor wrote in Cyrillic", "LANGUAGE FIRST", a block
+  // or tool name) is left out wherever it appears, and recorded for the panel.
+  const withoutNotes = (text: string): string => {
+    if (!text) return text;
+    const { kept, dropped } = dropInternalNotes(text);
+    if (dropped.length) {
+      violations.push(
+        repo.logEvent(db, {
+          botId: bot.id,
+          conversationId: conversation.id,
+          kind: 'guard_violation',
+          detail: { kind: 'internal_note', detail: dropped.join(' … ') },
+        }),
+      );
+    }
+    return kept;
+  };
 
   const guard = <TOOLS extends ToolSet>() => {
     // A text part is opened only once it has something to show. A step whose text was all
@@ -233,12 +286,12 @@ export async function createChatStream(
             unopened.set(chunk.id, chunk);
             return;
           case 'text-delta': {
-            const fresh = repeats.push(chunk.text);
+            const fresh = withoutNotes(repeats.push(chunk.text));
             if (fresh) show(chunk.id, gate.push(fresh), chunk);
             return;
           }
           case 'text-end': {
-            const rest = repeats.flush();
+            const rest = withoutNotes(repeats.flush());
             show(chunk.id, (rest ? gate.push(rest) : '') + gate.flush());
             if (!unopened.delete(chunk.id)) held.push(chunk);
             return;
@@ -309,10 +362,8 @@ export async function createChatStream(
               : undefined,
         }),
         tools,
-        // A form that reaches nobody is not offered at all (see formsReachTeam).
-        activeTools: formsReachTeam(bot)
-          ? undefined
-          : (Object.keys(tools) as (keyof OmegaTools)[]).filter((name) => name !== 'open_form'),
+        // A form or a handoff that reaches nobody is not offered at all (see activeToolNames).
+        activeTools: activeToolNames(bot),
         stopWhen: [isStepCount(5), hasToolCall('show_options'), answeredAndLogged],
         experimental_transform: guard,
         providerOptions: {

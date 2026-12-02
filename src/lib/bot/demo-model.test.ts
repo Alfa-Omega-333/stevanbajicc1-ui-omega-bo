@@ -77,4 +77,12 @@ describe('demo model (stand-in used when no AI key is configured)', () => {
     // No e-mail went out in this setup, so the reply must not say the team was told.
     expect(text).not.toMatch(/obavestio/i);
   });
+
+  it('points to the direct contact without a handoff when nobody can be alerted', async () => {
+    bot = (await repo.updateBot(db, bot.id, { notifyEmail: null }))!;
+    const { text, chunks } = await ask('u1', 'Mogu li da razgovaram sa čovekom?');
+    expect(chunks.some((c) => c.type === 'tool-input-available')).toBe(false);
+    expect(text).toContain('javite se direktno');
+    expect((await repo.getConversation(db, conversation.id))?.needsHuman).toBe(false);
+  });
 });

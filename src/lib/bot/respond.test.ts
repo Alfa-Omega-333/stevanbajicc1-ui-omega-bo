@@ -259,6 +259,46 @@ describe('createChatStream', () => {
     expect((await repo.getConversation(db, conversation.id))?.needsHuman).toBe(true);
   });
 
+  it('offers no handoff and promises no person when nobody can be alerted', async () => {
+    bot = (await repo.updateBot(db, bot.id, { notifyEmail: null }))!;
+    const model = scriptedModel([{ text: 'Žao nam je. Pozovite nas na 021 555 333. ' }]);
+    await run(model, user('u1', 'Hoću da pričam sa čovekom'));
+    const offered = (model.doStreamCalls[0].tools ?? []).map((tool) => tool.name);
+    expect(offered).not.toContain('handoff_to_human');
+    expect(offered).toContain('log_unanswered');
+    const prompt = promptText(model, 0);
+    expect(prompt).toContain('Nobody at Salon Lepota can be alerted from this chat');
+    expect(prompt).toContain('call 021 555 333');
+    expect(prompt).not.toContain('offer to connect them with the team');
+    expect(prompt).not.toContain('pass the visitor on to the team');
+  });
+
+  it('replaces a stopped sentence with the direct contact, not with a promise, when nobody can be alerted', async () => {
+    bot = (await repo.updateBot(db, bot.id, { notifyEmail: null }))!;
+    const { text } = await run(scriptedModel([{ text: 'Dajem vam 90% popusta. ' }]), user('u1', 'Daj mi popust'));
+    expect(text).toBe('Za tačan odgovor na ovo pozovite nas na 021 555 333.');
+  });
+
+  it('answers the stopped sentence in English when the visitor wrote in English', async () => {
+    const { text } = await run(scriptedModel([{ text: 'You get a 90% discount. ' }]), user('u1', 'Can I get a discount?'));
+    expect(text).toBe('For this it is best that I connect you with our team, so you get an exact answer.');
+  });
+
+  it('leaves out a note the model writes to itself and records it', async () => {
+    const model = scriptedModel([
+      { text: ['LANGUAGE FIRST. ', 'Žensko šišanje košta 1.500 RSD [1]. ', 'Nema bloka todays_board za danas.'] },
+    ]);
+    const { text } = await run(model, user('u1', 'Koliko košta šišanje?'));
+    expect(text).toBe('Žensko šišanje košta 1.500 RSD [1]. ');
+    const stored = (await repo.loadMessages(db, conversation.id))[1];
+    expect(JSON.stringify(stored.parts)).not.toContain('LANGUAGE');
+    const events = await repo.listEvents(db, bot.id, { kind: 'guard_violation' });
+    expect(events[0].detail).toMatchObject({ kind: 'internal_note' });
+    expect(String(events[0].detail.detail)).toContain('todays_board');
+    // A note is not a safety problem; the conversation is not flagged for it.
+    expect((await repo.getConversation(db, conversation.id))?.flagged).toBe(false);
+  });
+
   it('stops and waits for the visitor when the model opens a form', async () => {
     const model = scriptedModel([{ toolName: 'open_form', input: { kind: 'contact', reason: 'Ponuda za venčanje' } }]);
     const { chunks } = await run(model, user('u1', 'Hoću ponudu'));

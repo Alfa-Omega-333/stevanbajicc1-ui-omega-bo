@@ -5,6 +5,7 @@ import type { Db } from '@/lib/db/client';
 import * as repo from '@/lib/db/repo';
 import { isOriginAllowed } from '@/lib/net/origin';
 import { ChatInputError } from './incoming';
+import { teamAlertable } from './prompt';
 import { createChatStream, type Notifier } from './respond';
 
 export type HandlerDeps = {
@@ -31,6 +32,11 @@ export type PublicBot = {
   position: 'left' | 'right';
   theme: 'light' | 'dark';
   privacyUrl: string | null;
+  /**
+   * How the visitor reaches a person: whether the bot can alert the team (never the address it
+   * alerts), and the phone and e-mail the bot gives out to visitors anyway.
+   */
+  contact: { team: boolean; phone: string | null; email: string | null };
   demo: boolean;
 };
 
@@ -67,6 +73,7 @@ function toPublicBot(bot: repo.Bot, demo: boolean): PublicBot {
     position: bot.position,
     theme: bot.theme,
     privacyUrl: bot.privacyUrl,
+    contact: { team: teamAlertable(bot), phone: bot.handoffPhone, email: bot.handoffEmail },
     demo,
   };
 }

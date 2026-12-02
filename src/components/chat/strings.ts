@@ -4,9 +4,34 @@ export type Language = 'sr' | 'en';
 /** The language of the chat window; a Cyrillic page gets the Serbian texts in Cyrillic. */
 export type UiLanguage = Language | 'sr-Cyrl';
 
+/** How a visitor reaches a person (PublicBot.contact). */
+export type Contact = { team: boolean; phone: string | null; email: string | null };
+
+/**
+ * The second sentence of the notice above the conversation. "Just ask for a person" only when the
+ * bot can alert the team; otherwise the direct contact, or nothing, so it promises no one.
+ */
+const srPerson = (contact: Contact) =>
+  contact.team
+    ? ' Za osobu iz tima samo recite.'
+    : contact.phone
+      ? ` Za sve ostalo pozovite ${contact.phone}.`
+      : contact.email
+        ? ` Za sve ostalo pišite na ${contact.email}.`
+        : '';
+const enPerson = (contact: Contact) =>
+  contact.team
+    ? ' Just ask if you want a person.'
+    : contact.phone
+      ? ` For anything else, call ${contact.phone}.`
+      : contact.email
+        ? ` For anything else, write to ${contact.email}.`
+        : '';
+
 const sr = {
-  disclosure: (business: string) => `Razgovarate sa AI asistentom firme ${business}. Za osobu iz tima samo recite.`,
-  disclosureDemo: (business: string) => `Razgovarate sa automatskim asistentom firme ${business}. Za osobu iz tima samo recite.`,
+  disclosure: (business: string, contact: Contact) => `Razgovarate sa AI asistentom firme ${business}.${srPerson(contact)}`,
+  disclosureDemo: (business: string, contact: Contact) =>
+    `Razgovarate sa automatskim asistentom firme ${business}.${srPerson(contact)}`,
   placeholder: 'Napišite pitanje',
   send: 'Pošalji',
   close: 'Zatvori razgovor',
@@ -52,8 +77,8 @@ const sr = {
 };
 
 const en: typeof sr = {
-  disclosure: (business) => `You are talking to the AI assistant of ${business}. Just ask if you want a person.`,
-  disclosureDemo: (business) => `You are talking to the automated assistant of ${business}. Just ask if you want a person.`,
+  disclosure: (business, contact) => `You are talking to the AI assistant of ${business}.${enPerson(contact)}`,
+  disclosureDemo: (business, contact) => `You are talking to the automated assistant of ${business}.${enPerson(contact)}`,
   placeholder: 'Type your question',
   send: 'Send',
   close: 'Close chat',
@@ -102,7 +127,9 @@ export type Strings = typeof sr;
 const cyrillic = Object.fromEntries(
   Object.entries(sr).map(([key, value]) => [
     key,
-    typeof value === 'function' ? (arg: string) => toCyrillic(value(arg)) : toCyrillic(value),
+    typeof value === 'function'
+      ? (...args: unknown[]) => toCyrillic((value as (...a: unknown[]) => string)(...args))
+      : toCyrillic(value),
   ]),
 ) as Strings;
 

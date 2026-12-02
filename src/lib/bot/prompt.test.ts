@@ -34,6 +34,27 @@ describe('buildSystemPrompt', () => {
     expect(prompt).not.toContain('open_form');
   });
 
+  it('neither offers a handoff nor promises a person when nobody can be alerted', () => {
+    const prompt = buildSystemPrompt({ ...bot, handoffPhone: '064 147 96 67' });
+    expect(prompt).toContain('Nobody at Salon Lepota can be alerted from this chat, and there is no tool for it.');
+    expect(prompt).toContain('ask them to call 064 147 96 67');
+    expect(prompt).toContain('skip that step and do the rest of what they say');
+    expect(prompt).not.toContain('- handoff_to_human: use when');
+    expect(prompt).not.toContain('offer to connect them with the team');
+    expect(prompt).toContain('tell them how to ask the business directly (call 064 147 96 67)');
+  });
+
+  it('keeps the handoff when an e-mail alerts the team', () => {
+    const prompt = buildSystemPrompt({ ...bot, notifyEmail: 'tim@salon.rs' });
+    expect(prompt).toContain('- handoff_to_human: use when the visitor asks for a person');
+    expect(prompt).toContain('offer to connect them with the team');
+    expect(prompt).not.toContain('can be alerted from this chat');
+  });
+
+  it('tells the model to write only for the visitor, without notes or internal names', () => {
+    expect(buildSystemPrompt(bot)).toContain('Never write notes to yourself or your reasoning');
+  });
+
   it('offers the contact form when requests reach the business by e-mail', () => {
     const prompt = buildSystemPrompt({ ...bot, notifyEmail: 'tim@salon.rs' });
     expect(prompt).toContain('open_form: show a contact or booking form');

@@ -344,7 +344,7 @@ function Chat({
       </header>
 
       <div className={styles.log} ref={logRef} role="log" aria-live="polite" aria-relevant="additions" aria-busy={busy}>
-        <p className={styles.disclosure}>{(bot.demo ? t.disclosureDemo : t.disclosure)(bot.businessName)}</p>
+        <p className={styles.disclosure}>{(bot.demo ? t.disclosureDemo : t.disclosure)(bot.businessName, bot.contact)}</p>
 
         {bot.greeting && (
           <div className={styles.answer}>
