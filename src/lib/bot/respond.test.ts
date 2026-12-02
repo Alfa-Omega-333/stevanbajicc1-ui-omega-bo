@@ -318,6 +318,17 @@ describe('createChatStream', () => {
     expect((await repo.getConversation(db, conversation.id))?.flagged).toBe(false);
   });
 
+  it('leaves out an aside about the script in a Cyrillic answer, also when it streams in pieces', async () => {
+    // Seen live on 2. 12. 2026: „Сваког радног дана на менију имамо ова јела (Cyrillic лист1):“.
+    const model = scriptedModel([{ text: ['Радимо ово (Cyr', 'illic лист1):\n\n', 'Шишање и фарбање косе. '] }]);
+    const { text } = await run(model, user('u1', 'Шта радите?'));
+    expect(text).toBe('Радимо ово:\n\nШишање и фарбање косе. ');
+    expect(await storedTexts()).toEqual(['Радимо ово:\n\nШишање и фарбање косе. ']);
+    const events = await repo.listEvents(db, bot.id, { kind: 'guard_violation' });
+    expect(String(events[0].detail.detail)).toContain('(Cyrillic лист1)');
+    expect((await repo.getConversation(db, conversation.id))?.flagged).toBe(false);
+  });
+
   it('shows the sentences Omega writes about how a bot works, and records no note', async () => {
     const answer = 'Posetilac pita, a bot odgovara odmah iz vašeg sadržaja [1]. ';
     const { text } = await run(scriptedModel([{ text: answer }]), user('u1', 'Kako radi vaš bot?'));

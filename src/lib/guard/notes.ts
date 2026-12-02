@@ -87,9 +87,42 @@ export function isCertainNote(sentence: string): boolean {
   return INTERNAL_NAMES.test(sentence) || INTERNAL_TAGS.test(sentence) || NOTE_HEADING.test(sentence);
 }
 
+/** An aside in round or square brackets, with the spaces before it. */
+const ASIDE = /[ \t]*[([]([^()[\]\n]{0,80})[)\]]/gu;
+
+/** The English name of a script, in Latin letters: "Cyrillic", "Latin script". */
+const SCRIPT_NAME = /(?<![\p{L}\p{N}])(?:cyrillic|latin)(?![\p{L}\p{N}])/iu;
+
+const count = (text: string, letters: RegExp): number => text.match(letters)?.length ?? 0;
+
+/**
+ * Takes one sentence and returns it without the asides that name the script in English, plus the
+ * asides that were left out, exactly as written: "Ево јела (Cyrillic лист1):" becomes "Ево јела:".
+ * Only a sentence written in Cyrillic loses them; an answer in Cyrillic never needs the English
+ * name of a script, so such an aside is a note the model kept about the reply. In Latin letters
+ * an aside like "(Гозба in Cyrillic)" can be the answer itself, so those sentences are left alone,
+ * and so is an aside in Serbian ("(ћирилица и латиница)").
+ */
+export function dropScriptAsides(sentence: string): { kept: string; dropped: string[] } {
+  const unchanged = { kept: sentence, dropped: [] };
+  if (!SCRIPT_NAME.test(sentence)) return unchanged;
+  const outside = sentence.replace(ASIDE, '');
+  if (count(outside, /\p{Script=Cyrillic}/gu) <= count(outside, /\p{Script=Latin}/gu)) return unchanged;
+  const dropped: string[] = [];
+  let kept = sentence.replace(ASIDE, (aside: string, inside: string) => {
+    if (!SCRIPT_NAME.test(inside)) return aside;
+    dropped.push(aside);
+    return '';
+  });
+  // An aside that opened the sentence leaves the space that followed it.
+  if (!/^\s/.test(sentence)) kept = kept.replace(/^[ \t]+/, '');
+  return { kept, dropped };
+}
+
 /**
  * Takes finished sentences (or the unfinished rest of a text) and returns them without the
- * notes to self, plus the notes that were left out, exactly as written.
+ * notes to self, plus the notes that were left out, exactly as written. A sentence that is an
+ * answer keeps its place but loses an aside about the script (see dropScriptAsides).
  */
 export function dropInternalNotes(text: string): { kept: string; dropped: string[] } {
   let kept = '';
@@ -100,8 +133,13 @@ export function dropInternalNotes(text: string): { kept: string; dropped: string
   for (const end of ends) {
     const sentence = text.slice(start, end);
     start = end;
-    if (sentence.trim() && isInternalNote(sentence)) dropped.push(sentence);
-    else kept += sentence;
+    if (sentence.trim() && isInternalNote(sentence)) {
+      dropped.push(sentence);
+      continue;
+    }
+    const answer = dropScriptAsides(sentence);
+    kept += answer.kept;
+    dropped.push(...answer.dropped);
   }
   return { kept, dropped };
 }

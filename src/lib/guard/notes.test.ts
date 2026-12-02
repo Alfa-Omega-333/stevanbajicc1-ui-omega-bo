@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dropInternalNotes, isCertainNote, isInternalNote } from './notes';
+import { dropInternalNotes, dropScriptAsides, isCertainNote, isInternalNote } from './notes';
 
 describe('isInternalNote', () => {
   it('catches the notes to self seen in live answers', () => {
@@ -78,5 +78,44 @@ describe('dropInternalNotes', () => {
 
   it('keeps an unfinished rest that is not a note', () => {
     expect(dropInternalNotes('Radimo od 11 do 19').kept).toBe('Radimo od 11 do 19');
+  });
+});
+
+describe('dropScriptAsides', () => {
+  it('removes an aside that names the script in English from a sentence in Cyrillic', () => {
+    // Seen live on 2. 12. 2026 (Gozba, „Шта је увек на менију?“, 1 of 20 answers).
+    const live = 'Сваког радног дана на менију имамо ова јела (Cyrillic лист1):\n\n';
+    expect(dropScriptAsides(live)).toEqual({
+      kept: 'Сваког радног дана на менију имамо ова јела:\n\n',
+      dropped: [' (Cyrillic лист1)'],
+    });
+    expect(dropScriptAsides('Радимо од 8 до 16 [Latin script → Cyrillic]. ').kept).toBe('Радимо од 8 до 16. ');
+    expect(dropScriptAsides('(in Cyrillic) Пасуљ је 500 дин. ').kept).toBe('Пасуљ је 500 дин. ');
+    expect(dropScriptAsides('Пасуљ (Cyrillic) и сарма (latin) су данас на табли. ').kept).toBe(
+      'Пасуљ и сарма су данас на табли. ',
+    );
+  });
+
+  it('keeps asides an answer needs and every sentence that is not in Cyrillic', () => {
+    for (const sentence of [
+      'Бот одговара на српском (ћирилица и латиница) и енглеском. ',
+      'Пасуљ (Pasulj) је 500 дин. ',
+      'Цене су у динарима (RSD). ',
+      'Gozba (Гозба in Cyrillic) is in Vrbas. ',
+      'The site has a Serbian version in Cyrillic and in Latin script (both). ',
+      'Bot piše i ćirilicom i latinicom (Cyrillic and Latin). ',
+      '(Cyrillic)\n',
+      'Радимо од 8 до 16. ',
+    ]) {
+      expect(dropScriptAsides(sentence), sentence).toEqual({ kept: sentence, dropped: [] });
+    }
+  });
+});
+
+describe('dropInternalNotes with a script aside', () => {
+  it('keeps the sentence, drops the aside and records it as left out', () => {
+    const { kept, dropped } = dropInternalNotes('Ево менија (Cyrillic лист1):\n\nПасуљ: 500 дин.\n');
+    expect(kept).toBe('Ево менија:\n\nПасуљ: 500 дин.\n');
+    expect(dropped).toEqual([' (Cyrillic лист1)']);
   });
 });
