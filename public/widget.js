@@ -315,7 +315,9 @@
     var accent = /^#[0-9a-f]{6}$/i.test(config.accentColor || '') ? config.accentColor : '#C9A75E';
     wrap.style.setProperty('--accent', accent);
     wrap.style.setProperty('--on-accent', readableOn(accent));
-    wrap.className = 'wrap ' + (config.position === 'left' ? 'left' : 'right') + (config.theme === 'dark' ? ' dark' : '');
+    // The page may have opened the chat before this answer came (a slow network): keep it open.
+    wrap.className = 'wrap ' + (config.position === 'left' ? 'left' : 'right') + (config.theme === 'dark' ? ' dark' : '') +
+      (state.open ? ' is-open' : '');
     if (lang) config.language = lang;
     if (hostGreeting) config.greeting = hostGreeting;
     var label = config.language === 'en' ? 'Chat with ' + config.name

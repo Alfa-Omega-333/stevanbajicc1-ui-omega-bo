@@ -65,7 +65,7 @@ class FakeElement {
 }
 
 /** Loads widget.js on a fake page and returns handles to what the tests drive and watch. */
-function loadWidget() {
+function loadWidget(options: { config?: Promise<unknown> } = {}) {
   const elements: Record<string, FakeElement> = {};
   const windowListeners = new Map<string, Listener[]>();
   const pageEvents: string[] = [];
@@ -118,7 +118,7 @@ function loadWidget() {
         this.type = type;
       }
     },
-    fetch: () => new Promise(() => {}),
+    fetch: () => (options.config ? options.config.then((config) => ({ ok: true, json: () => config })) : new Promise(() => {})),
     setTimeout: () => 0,
     clearTimeout: () => {},
     console,
@@ -132,6 +132,7 @@ function loadWidget() {
   return {
     api: window.AlfaOmega as { open(): void; close(): void; prepare(): void },
     launcher: elements['.launcher'],
+    wrap: () => elements['.wrap'],
     host: () => host,
     iframe: () => iframe,
     fromFrame,
@@ -182,6 +183,19 @@ describe('widget.js', () => {
     // The frame becomes ready after the chat was closed again: the "open" it missed is not sent.
     widget.fromFrame({ type: 'ready' });
     expect(widget.toFrame.map((m) => m.message.type)).not.toContain('open');
+  });
+
+  it('stays open when the bot settings arrive after the page opened the chat (slow network)', async () => {
+    let arrive!: (config: unknown) => void;
+    const widget = loadWidget({ config: new Promise((resolve) => (arrive = resolve)) });
+    widget.api.open();
+    expect(widget.wrap().classList.contains('is-open')).toBe(true);
+    arrive({ name: 'Gozba', accentColor: '#E9B85C', position: 'right', theme: 'dark', language: 'sr' });
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(widget.wrap().classList.contains('dark')).toBe(true);
+    expect(widget.wrap().classList.contains('is-open')).toBe(true);
+    widget.api.close();
+    expect(widget.wrap().classList.contains('is-open')).toBe(false);
   });
 
   it('prepare() loads the frame for pages that open the chat from their own buttons', () => {

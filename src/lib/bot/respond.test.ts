@@ -8,6 +8,7 @@ import * as repo from '@/lib/db/repo';
 import { SAMPLE_BOT_ID } from '@/lib/demo-content';
 import { createChatStream, guardFallback, isAnswerSoFar, recentTurns, TEXTS, type Notifier, type NotifyEvent } from './respond';
 import { promptText, readChat, scriptedModel } from './test-helpers';
+import type { PageLanguage } from './prompt';
 
 let db: Db;
 beforeAll(async () => {
@@ -54,7 +55,7 @@ const user = (id: string, text: string): UIMessage => ({ id, role: 'user', parts
 /** Whether the test notifier can send e-mail at all (false: no RESEND_API_KEY). */
 let canSend: boolean | undefined;
 
-const run = async (model: LanguageModel, incoming: UIMessage) => {
+const run = async (model: LanguageModel, incoming: UIMessage, page?: PageLanguage) => {
   const notify: Notifier = Object.assign(
     async (event: NotifyEvent) => {
       notified.push(event);
@@ -62,7 +63,7 @@ const run = async (model: LanguageModel, incoming: UIMessage) => {
     },
     { canSend },
   );
-  const stream = await createChatStream({ db, model, now, notify }, { bot, conversation, incoming });
+  const stream = await createChatStream({ db, model, now, notify }, { bot, conversation, incoming, page });
   return readChat(stream);
 };
 
@@ -90,6 +91,18 @@ describe('createChatStream', () => {
     expect(prompt).toContain('Nikada ne pominji konkurentske salone');
     expect(prompt).toContain('Žensko šišanje košta 1.500 RSD');
     expect(prompt).not.toContain('Radimo od ponedeljka');
+  });
+
+  it('tells the model which language version of the website the visitor is reading, also on later turns', async () => {
+    const first = scriptedModel([{ text: 'Chicken salad (Pileća salata) is RSD 500. ' }]);
+    await run(first, user('u1', 'What is kobaja?'), 'en');
+    expect(promptText(first, 0)).toContain('The visitor is reading the English version of the website.');
+
+    // The next question comes from a page that did not say: the first one keeps its note, the new one has none.
+    const second = scriptedModel([{ text: 'Odgovor. ' }]);
+    await run(second, user('u2', 'A pasulj?'));
+    const prompt = promptText(second, 0);
+    expect(prompt.match(/English version of the website/g)).toHaveLength(1);
   });
 
   it('tells the browser which sources the answer may cite', async () => {

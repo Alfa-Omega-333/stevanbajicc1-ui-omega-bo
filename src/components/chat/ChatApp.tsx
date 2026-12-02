@@ -214,10 +214,10 @@ function Chat({
       new DefaultChatTransport<OmegaUIMessage>({
         api: '/api/chat',
         prepareSendMessagesRequest: ({ messages }) => ({
-          body: { botId: bot.id, visitorId, conversationId, message: messages[messages.length - 1] },
+          body: { botId: bot.id, visitorId, conversationId, page: overrides.language, message: messages[messages.length - 1] },
         }),
       }),
-    [bot.id, visitorId, conversationId],
+    [bot.id, visitorId, conversationId, overrides.language],
   );
 
   const { messages, sendMessage, status, error, addToolOutput, clearError, stop } = useChat<OmegaUIMessage>({

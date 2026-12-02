@@ -133,6 +133,7 @@ const chatSchema = z.object({
   botId,
   visitorId,
   conversationId,
+  page: z.enum(['sr', 'sr-Cyrl', 'en']).optional(),
   message: z.object({
     id: z.string().max(64),
     role: z.enum(['user', 'assistant']),
@@ -163,7 +164,7 @@ export async function handleChat(deps: HandlerDeps, request: Request): Promise<R
   try {
     const stream = await createChatStream(
       { db: deps.db, model: deps.resolveModel(bot), notify: deps.notify, now: deps.now },
-      { bot, conversation, incoming: input.message as UIMessage },
+      { bot, conversation, incoming: input.message as UIMessage, page: input.page },
     );
     return createUIMessageStreamResponse({ stream });
   } catch (error) {

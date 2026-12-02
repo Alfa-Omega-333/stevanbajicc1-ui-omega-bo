@@ -24,13 +24,13 @@ import { foldText } from '@/lib/text/normalize';
 import { mergeIncoming } from './incoming';
 import { asksForPerson } from './person';
 import { createRepeatFilter } from './repeats';
-import { buildSystemPrompt, buildTurnContext, formsReachTeam, teamAlertable, type TurnSource } from './prompt';
+import { buildSystemPrompt, buildTurnContext, formsReachTeam, teamAlertable, type PageLanguage, type TurnSource } from './prompt';
 import { createTools, findSourcesForTurn, TOOL_NAMES, type Notifier, type OmegaTools } from './tools';
 
 export type { NotifyEvent, Notifier } from './tools';
 
 /** Stored on a visitor message: what was found for it, so later turns replay identically. */
-export type ContextData = { sources: TurnSource[]; flags: InputFlag[]; date: string };
+export type ContextData = { sources: TurnSource[]; flags: InputFlag[]; date: string; page?: PageLanguage };
 /** Sent with an answer: the sources its [id] markers may point to. */
 export type SourcesData = { items: { id: number; title: string; url: string | null }[] };
 
@@ -51,6 +51,8 @@ export type ChatTurn = {
   bot: repo.Bot;
   conversation: repo.Conversation;
   incoming: UIMessage;
+  /** The language version of the website the visitor is on, when the page said so. */
+  page?: PageLanguage;
 };
 
 /** The fixed texts the server writes itself, in the two languages the bots speak. */
@@ -243,7 +245,7 @@ export async function createChatStream(
     const sources = findSourcesForTurn(chunks, textOf(question), previousQuestion ? textOf(previousQuestion) : null);
     question.parts.push({
       type: 'data-context',
-      data: { sources, flags, date: now().toISOString() },
+      data: { sources, flags, date: now().toISOString(), ...(turn.page ? { page: turn.page } : {}) },
     });
     if (flags.length) {
       records.push(

@@ -3,6 +3,14 @@ import type { Bot } from '@/lib/db/repo';
 import type { InputFlag } from '@/lib/guard/input';
 
 export type TurnSource = { id: number; title: string; text: string; url?: string | null };
+/** The language version of the website the visitor is reading (the embed's ?lang=). */
+export type PageLanguage = 'sr' | 'sr-Cyrl' | 'en';
+
+const PAGE_LINES: Record<PageLanguage, string> = {
+  en: 'The visitor is reading the English version of the website. Their message decides the language of the answer; when it shows none (a name, a number, a dish), answer in English.',
+  sr: 'The visitor is reading the Serbian version of the website in Latin script. Their message decides the language and script of the answer; when it shows none, answer in Serbian in Latin script.',
+  'sr-Cyrl': 'The visitor is reading the Serbian version of the website in Cyrillic. Their message decides the language and script of the answer; when it shows none, answer in Serbian in Cyrillic.',
+};
 
 const TONES: Record<string, string> = {
   friendly: 'Warm and natural, like a helpful person at the front desk. Use informal-polite address ("vi").',
@@ -181,10 +189,14 @@ export function buildTurnContext(input: {
   flags: InputFlag[];
   today: Date;
   timeZone?: string;
+  page?: PageLanguage;
 }): string {
   const now = localTime(input.today, input.timeZone ?? BOT_TIME_ZONE);
   // The zone the clock really used, so the model is never told a time "in" a zone it is not in.
   const lines = ['<context>', `Today is ${now.weekday}, ${now.date}. Local time: ${now.time} (${now.timeZone}).`];
+  // Without this the model knows only the message: a short English question on the English page
+  // used to get a Serbian answer when the business rules were written in Serbian.
+  if (input.page && PAGE_LINES[input.page]) lines.push(PAGE_LINES[input.page]);
 
   if (input.sources.length) {
     lines.push('<sources>');

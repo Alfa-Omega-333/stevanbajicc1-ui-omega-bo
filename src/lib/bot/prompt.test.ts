@@ -127,6 +127,15 @@ describe('buildTurnContext', () => {
     expect(context).not.toContain('Mars/Base');
   });
 
+  it('names the language version of the website the visitor reads, and leaves the choice to the message', () => {
+    const en = buildTurnContext({ sources: [], flags: [], today, page: 'en' });
+    expect(en).toContain('The visitor is reading the English version of the website.');
+    expect(en).toContain('Their message decides the language of the answer');
+    expect(buildTurnContext({ sources: [], flags: [], today, page: 'sr-Cyrl' })).toContain('answer in Serbian in Cyrillic');
+    expect(buildTurnContext({ sources: [], flags: [], today, page: 'sr' })).toContain('answer in Serbian in Latin script');
+    expect(buildTurnContext({ sources: [], flags: [], today })).not.toContain('version of the website');
+  });
+
   it('says plainly when nothing matched', () => {
     const context = buildTurnContext({ sources: [], flags: [], today });
     expect(context).toContain('No source matched this message');
