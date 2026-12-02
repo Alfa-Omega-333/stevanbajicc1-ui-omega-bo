@@ -303,15 +303,33 @@ export async function markConversation(
   }
 }
 
+/** Rows per insert statement; five parameters each stays far below the Postgres limit. */
+const MESSAGE_BATCH = 200;
+
+/**
+ * Stores the whole conversation. One statement per 200 messages, not one per message: every
+ * statement is a round trip to the database, and a visitor waits for this before each answer.
+ */
 export async function saveMessages(db: Db, conversationId: string, messages: UIMessage[]): Promise<void> {
-  for (let position = 0; position < messages.length; position++) {
-    const m = messages[position];
+  // One row per id; when an id comes twice, the later one wins, as it did when rows were written one by one.
+  const lastIndex = new Map<string, number>();
+  messages.forEach((m, position) => lastIndex.set(m.id, position));
+  const rows = messages.flatMap((m, position) => (lastIndex.get(m.id) === position ? [{ m, position }] : []));
+
+  for (let start = 0; start < rows.length; start += MESSAGE_BATCH) {
+    const batch = rows.slice(start, start + MESSAGE_BATCH);
+    const params: unknown[] = [conversationId];
+    const values = batch.map(({ m, position }) => {
+      params.push(m.id, position, m.role, JSON.stringify(m.parts));
+      const n = params.length;
+      return `($${n - 3}, $1, $${n - 2}::int, $${n - 1}, $${n}::text::jsonb)`;
+    });
     await db.query(
       `insert into messages (id, conversation_id, position, role, parts)
-       values ($1, $2, $3, $4, $5::text::jsonb)
+       values ${values.join(', ')}
        on conflict (conversation_id, id)
        do update set position = excluded.position, role = excluded.role, parts = excluded.parts`,
-      [m.id, conversationId, position, m.role, JSON.stringify(m.parts)],
+      params,
     );
   }
   await db.query(

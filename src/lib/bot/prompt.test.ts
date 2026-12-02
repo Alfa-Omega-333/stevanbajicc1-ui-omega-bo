@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Bot } from '@/lib/db/repo';
 import { SAMPLE_BOT_ID } from '@/lib/demo-content';
-import { buildSystemPrompt, buildTurnContext } from './prompt';
+import { buildSystemPrompt, buildTurnContext, localTime } from './prompt';
 
 const bot: Bot = {
   id: 'bot_1', name: 'Mila', businessName: 'Salon Lepota', language: 'sr', tone: 'friendly',
@@ -32,6 +32,27 @@ describe('buildSystemPrompt', () => {
     expect(prompt).toContain('There is no contact form here');
     expect(prompt).toContain('Never say that someone will contact them');
     expect(prompt).not.toContain('open_form');
+  });
+
+  it('neither offers a handoff nor promises a person when nobody can be alerted', () => {
+    const prompt = buildSystemPrompt({ ...bot, handoffPhone: '064 147 96 67' });
+    expect(prompt).toContain('Nobody at Salon Lepota can be alerted from this chat, and there is no tool for it.');
+    expect(prompt).toContain('ask them to call 064 147 96 67');
+    expect(prompt).toContain('skip that step and do the rest of what they say');
+    expect(prompt).not.toContain('- handoff_to_human: use when');
+    expect(prompt).not.toContain('offer to connect them with the team');
+    expect(prompt).toContain('tell them how to ask the business directly (call 064 147 96 67)');
+  });
+
+  it('keeps the handoff when an e-mail alerts the team', () => {
+    const prompt = buildSystemPrompt({ ...bot, notifyEmail: 'tim@salon.rs' });
+    expect(prompt).toContain('- handoff_to_human: use when the visitor asks for a person');
+    expect(prompt).toContain('offer to connect them with the team');
+    expect(prompt).not.toContain('can be alerted from this chat');
+  });
+
+  it('tells the model to write only for the visitor, without notes or internal names', () => {
+    expect(buildSystemPrompt(bot)).toContain('Never write notes to yourself or your reasoning');
   });
 
   it('offers the contact form when requests reach the business by e-mail', () => {
@@ -72,6 +93,47 @@ describe('buildTurnContext', () => {
     expect(context).toContain('<source id="12" title="Cenovnik">');
     expect(context).toContain('Šišanje 1.500 RSD');
     expect(context).toContain('2026-11-28');
+  });
+
+  it('dates the message by the business clock, not by the server clock in UTC', () => {
+    // 00:10 in Belgrade on Wednesday is still Tuesday in UTC (winter, UTC+1).
+    const winter = buildTurnContext({ sources: [], flags: [], today: new Date('2026-12-01T23:10:00Z') });
+    expect(winter).toContain('Today is Wednesday, 2026-12-02. Local time: 00:10 (Europe/Belgrade).');
+    // Summer time is UTC+2: 00:30 on Thursday in Belgrade.
+    const summer = buildTurnContext({ sources: [], flags: [], today: new Date('2026-07-01T22:30:00Z') });
+    expect(summer).toContain('Today is Thursday, 2026-07-02. Local time: 00:30');
+    // The night the visitor was told the deadline had passed: 03:10 local, 02:10 UTC.
+    expect(buildTurnContext({ sources: [], flags: [], today: new Date('2026-12-02T02:10:00Z') })).toContain(
+      'Local time: 03:10',
+    );
+  });
+
+  it('gives the time of day so the model can tell whether a deadline has passed', () => {
+    const evening = buildTurnContext({ sources: [], flags: [], today: new Date('2026-12-02T17:05:00Z') });
+    expect(evening).toContain('Today is Wednesday, 2026-12-02. Local time: 18:05');
+  });
+
+  it('can use another time zone and falls back to the default for an unknown one', () => {
+    const at = new Date('2026-12-02T12:00:00Z');
+    expect(buildTurnContext({ sources: [], flags: [], today: at, timeZone: 'America/New_York' })).toContain(
+      'Local time: 07:00 (America/New_York)',
+    );
+    expect(localTime(at, 'Not/AZone')).toEqual(localTime(at, 'Europe/Belgrade'));
+  });
+
+  it('names the zone the clock really read, not an unknown one it was given', () => {
+    const context = buildTurnContext({ sources: [], flags: [], today: new Date('2026-12-01T23:05:00Z'), timeZone: 'Mars/Base' });
+    expect(context).toContain('Local time: 00:05 (Europe/Belgrade)');
+    expect(context).not.toContain('Mars/Base');
+  });
+
+  it('names the language version of the website the visitor reads, and leaves the choice to the message', () => {
+    const en = buildTurnContext({ sources: [], flags: [], today, page: 'en' });
+    expect(en).toContain('The visitor is reading the English version of the website.');
+    expect(en).toContain('Their message decides the language of the answer');
+    expect(buildTurnContext({ sources: [], flags: [], today, page: 'sr-Cyrl' })).toContain('answer in Serbian in Cyrillic');
+    expect(buildTurnContext({ sources: [], flags: [], today, page: 'sr' })).toContain('answer in Serbian in Latin script');
+    expect(buildTurnContext({ sources: [], flags: [], today })).not.toContain('version of the website');
   });
 
   it('says plainly when nothing matched', () => {

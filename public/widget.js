@@ -25,7 +25,13 @@
     .filter(Boolean)
     .slice(0, 4);
 
-  var state = { open: false, ready: false, queue: [], iframe: null };
+  // warm: the frame was loaded ahead of time and waits for "start" before it asks for a session.
+  // wanted: the visitor is opening the chat, so a warm frame may start as soon as it can.
+  // announced: the page was told the chat opened, so it is told when it closes.
+  var state = {
+    open: false, ready: false, queue: [], iframe: null, opener: null,
+    warm: false, started: false, wanted: false, announced: false
+  };
   var asks = {};
   var askCounter = 0;
 
@@ -122,12 +128,15 @@
     state.iframe.contentWindow.postMessage(message, base);
   }
 
-  function ensureIframe() {
+  // ahead: the frame is loaded before the visitor opens the chat (see prepare), so it waits for
+  // "start" before it asks for a session; a session starts a conversation for a new visitor.
+  function ensureIframe(ahead) {
     if (state.iframe) return;
     var iframe = document.createElement('iframe');
     iframe.title = launcher.getAttribute('aria-label') || 'Chat';
     iframe.allow = 'microphone';
     var query = '?host=' + encodeURIComponent(location.origin);
+    if (ahead) query += '&warm=1';
     if (lang) query += '&lang=' + lang;
     if (hostGreeting) query += '&greeting=' + encodeURIComponent(hostGreeting);
     hostSuggestions.forEach(function (text) { query += '&s=' + encodeURIComponent(text); });
@@ -144,25 +153,70 @@
     }
   }
 
+  // Tells the host page, which may hide the launcher and open the chat from its own buttons.
+  function announce(name) {
+    try { window.dispatchEvent(new CustomEvent('alfaomega:' + name)); } catch { /* very old browser */ }
+  }
+
+  function visible(element) {
+    return !!element && element.isConnected && element.getClientRects().length > 0;
+  }
+
+  // A page that hides this element while it opens and closes the chat to load it ahead of time
+  // (display: none) has not opened anything for the visitor, and is not told that it did.
+  function shown() {
+    return !host.isConnected || host.getClientRects().length > 0;
+  }
+
+  // Lets a frame loaded ahead of time ask for its session: once it is waiting, and once the
+  // visitor is opening the chat.
+  function wake() {
+    state.wanted = true;
+    if (!state.warm || state.started || !state.iframe) return;
+    state.started = true;
+    state.iframe.contentWindow.postMessage({ source: 'omega-host', type: 'start' }, base);
+  }
+
   function open() {
     if (state.open) return;
-    ensureIframe();
+    // Focus goes back here on close when the launcher is hidden (a page that opens the chat from its own button).
+    var active = document.activeElement;
+    state.opener = active && active !== host && active !== document.body ? active : null;
+    ensureIframe(false);
     state.open = true;
     panel.classList.add('open');
     wrap.classList.add('is-open');
     launcher.setAttribute('aria-expanded', 'true');
     lamp.textContent = '';
     hideTeaser(true);
+    wake();
     post({ type: 'open' });
+    if (shown()) {
+      state.announced = true;
+      announce('open');
+    }
   }
 
   function close() {
     if (!state.open) return;
     state.open = false;
+    var opener = state.opener;
+    state.opener = null;
+    // Focus inside the chat (the frame sits in this element's shadow root) would be lost once it hides.
+    var focusInChat = document.activeElement === host || !document.activeElement || document.activeElement === document.body;
     panel.classList.remove('open');
     wrap.classList.remove('is-open');
     launcher.setAttribute('aria-expanded', 'false');
-    launcher.focus();
+    // An "open" still waiting for the frame would move the focus into a closed chat.
+    state.queue = state.queue.filter(function (message) { return message.type !== 'open'; });
+    if (focusInChat) {
+      if (visible(launcher)) launcher.focus();
+      else if (visible(opener) && typeof opener.focus === 'function') opener.focus();
+    }
+    if (state.announced) {
+      state.announced = false;
+      announce('close');
+    }
   }
 
   function ask(text) {
@@ -188,6 +242,20 @@
     else open();
   }
 
+  // The chat loads in a frame the first time it is needed. A pointer resting on the button, a
+  // finger touching it or the keyboard reaching it starts that a moment before the click, so the
+  // window is ready sooner. Pages that open the chat from their own buttons can call prepare().
+  // Such a frame asks for its session only when the chat is opened (a press on the button is
+  // enough), so a pointer that only passes over the button starts no conversation.
+  function prepare() {
+    ensureIframe(true);
+  }
+  ['pointerenter', 'touchstart', 'focus'].forEach(function (name) {
+    launcher.addEventListener(name, prepare, { passive: true });
+    teaser.addEventListener(name, prepare, { passive: true });
+  });
+  launcher.addEventListener('pointerdown', function () { if (!state.open) wake(); }, { passive: true });
+
   launcher.addEventListener('click', toggle);
   teaser.addEventListener('click', open);
   teaserClose.addEventListener('click', function () { hideTeaser(true); });
@@ -199,7 +267,10 @@
     if (!state.iframe || event.origin !== base || event.source !== state.iframe.contentWindow) return;
     var data = event.data;
     if (!data || data.source !== 'omega') return;
-    if (data.type === 'ready') {
+    if (data.type === 'warm') {
+      state.warm = true;
+      if (state.wanted || state.open) wake();
+    } else if (data.type === 'ready') {
       state.ready = true;
       var queued = state.queue;
       state.queue = [];
@@ -244,7 +315,9 @@
     var accent = /^#[0-9a-f]{6}$/i.test(config.accentColor || '') ? config.accentColor : '#C9A75E';
     wrap.style.setProperty('--accent', accent);
     wrap.style.setProperty('--on-accent', readableOn(accent));
-    wrap.className = 'wrap ' + (config.position === 'left' ? 'left' : 'right') + (config.theme === 'dark' ? ' dark' : '');
+    // The page may have opened the chat before this answer came (a slow network): keep it open.
+    wrap.className = 'wrap ' + (config.position === 'left' ? 'left' : 'right') + (config.theme === 'dark' ? ' dark' : '') +
+      (state.open ? ' is-open' : '');
     if (lang) config.language = lang;
     if (hostGreeting) config.greeting = hostGreeting;
     var label = config.language === 'en' ? 'Chat with ' + config.name
@@ -270,10 +343,17 @@
     }
   }
 
-  window.AlfaOmega = { open: open, close: close, toggle: toggle, ask: ask };
+  window.AlfaOmega = { open: open, close: close, toggle: toggle, ask: ask, prepare: prepare };
 
   function mount() {
     document.body.appendChild(host);
+    // The frame and its requests go to the app; a warm connection saves a handshake when it opens.
+    try {
+      var hint = document.createElement('link');
+      hint.rel = 'preconnect';
+      hint.href = base;
+      document.head.appendChild(hint);
+    } catch { /* no head: nothing to gain */ }
     fetch(base + '/api/bots/' + encodeURIComponent(botId) + '/public')
       .then(function (response) { return response.ok ? response.json() : null; })
       .then(function (config) {

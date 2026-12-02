@@ -8,10 +8,16 @@ import styles from '../../../../../admin.module.css';
 type Part = { type: string; text?: string; state?: string; input?: Record<string, unknown>; output?: Record<string, unknown> };
 
 const EVENT_TEXT: Record<string, (detail: Record<string, unknown>) => string> = {
-  guard_violation: (detail) => `Provera je zamenila rečenicu (${String(detail.kind)}: ${String(detail.detail)}).`,
+  guard_violation: (detail) =>
+    detail.kind === 'internal_note'
+      ? `Provera je izostavila belešku modela za sebe: ${String(detail.detail)}`
+      : `Provera je zamenila rečenicu (${String(detail.kind)}: ${String(detail.detail)}).`,
   input_flag: () => 'Poruka posetioca liči na pokušaj menjanja pravila asistenta.',
   unanswered: (detail) => `Bez odgovora u sadržaju: ${String(detail.question)}`,
-  handoff: (detail) => `Predato timu: ${String(detail.summary)}`,
+  handoff: (detail) =>
+    detail.notified === false
+      ? `Posetilac traži osobu; niko nije obavešten (nema imejla za obaveštenja ili slanje imejla nije podešeno): ${String(detail.summary)}`
+      : `Predato timu: ${String(detail.summary)}`,
   limit_reached: () => 'Mesečni limit je potrošen, asistent je dao direktan kontakt.',
 };
 

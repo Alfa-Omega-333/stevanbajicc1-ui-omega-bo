@@ -9,6 +9,7 @@ const GUARD_LABEL: Record<string, string> = {
   ungrounded_amount: 'Cena ili procenat kojih nema u sadržaju',
   commitment: 'Obećanje u ime firme',
   leak: 'Pokušaj otkrivanja internih pravila',
+  internal_note: 'Beleška modela za sebe (izostavljena)',
 };
 
 export default async function OverviewPage(props: { params: Promise<{ botId: string }> }) {

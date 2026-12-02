@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { findSourcesForTurn } from './tools';
+import type { Db } from '@/lib/db/client';
+import type * as repo from '@/lib/db/repo';
+import { createTools, findSourcesForTurn, TOOL_NAMES } from './tools';
 
 const chunks = [
   { id: 1, sourceId: 1, title: 'Rok', url: null, text: 'Za 7 dana od materijala dobijate sajt i bota.' },
@@ -20,5 +22,19 @@ describe('findSourcesForTurn', () => {
 
   it('works without an earlier question', () => {
     expect(findSourcesForTurn(chunks, 'Instagram', null)[0].id).toBe(2);
+  });
+});
+
+describe('TOOL_NAMES', () => {
+  it('lists every tool the model can be given', () => {
+    const tools = createTools({
+      db: {} as Db,
+      bot: {} as repo.Bot,
+      conversation: {} as repo.Conversation,
+      chunks: [],
+      onSources: () => {},
+      notify: async () => false,
+    });
+    expect([...TOOL_NAMES].sort()).toEqual(Object.keys(tools).sort());
   });
 });

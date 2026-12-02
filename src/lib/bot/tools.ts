@@ -4,14 +4,18 @@ import type { Db } from '@/lib/db/client';
 import * as repo from '@/lib/db/repo';
 import { searchChunks } from '@/lib/knowledge/bm25';
 import { formOutputSchema } from './incoming';
-import type { TurnSource } from './prompt';
+import { formsReachTeam, type TurnSource } from './prompt';
 
 export type NotifyEvent =
   | { type: 'handoff'; bot: repo.Bot; conversation: repo.Conversation; summary: string }
   | { type: 'lead'; bot: repo.Bot; lead: repo.Lead };
 
-/** Resolves true only when the message reached the team (an e-mail was accepted for delivery). */
-export type Notifier = (event: NotifyEvent) => Promise<boolean>;
+/**
+ * Resolves true only when the message reached the team (an e-mail was accepted for delivery).
+ * canSend is false when no e-mail can go out at all (no RESEND_API_KEY): then no bot can alert
+ * its team, whatever address it has, and none offers or promises it. Left out, it counts as true.
+ */
+export type Notifier = ((event: NotifyEvent) => Promise<boolean>) & { canSend?: boolean };
 
 export type ToolContext = {
   db: Db;
@@ -103,7 +107,9 @@ export function createTools(ctx: ToolContext) {
         return {
           status: 'no_channel' as const,
           ...direct,
-          note: 'Nobody on the team was alerted. Do not say the team was notified or will get in touch. Ask the visitor to call or write directly using the phone or e-mail here; if there is neither, offer the contact form.',
+          note: `Nobody on the team was alerted. Do not say the team was notified or will get in touch. Ask the visitor to call or write directly using the phone or e-mail here; if there is neither, ${
+            formsReachTeam(ctx.bot) ? 'offer the contact form' : 'say that you cannot reach the team from this chat'
+          }.`,
         };
       },
     }),
@@ -125,3 +131,12 @@ export function createTools(ctx: ToolContext) {
 }
 
 export type OmegaTools = ReturnType<typeof createTools>;
+
+/** Every tool by name, in the order createTools defines them. */
+export const TOOL_NAMES = [
+  'search_knowledge',
+  'show_options',
+  'open_form',
+  'handoff_to_human',
+  'log_unanswered',
+] as const satisfies readonly (keyof OmegaTools)[];

@@ -10,9 +10,11 @@ import { LeadForm, type LeadFormInput } from './LeadForm';
 import { BrandMark } from './BrandMark';
 import { citedIds, RichText, type SourceItem } from './rich-text';
 import type { HostOverrides } from './overrides';
-import { isMostlyCyrillic, toCyrillic } from '@/lib/text/cyrillic';
+import { toCyrillic } from '@/lib/text/cyrillic';
+import { showInCyrillic } from '@/lib/text/language';
 import { STRINGS, type Strings, type UiLanguage } from './strings';
 import { useSpeechInput } from './useSpeechInput';
+import { newVisitorId, takeEarlySession, VISITOR_ID, VISITOR_KEY, type SessionResult } from './early-session';
 import styles from './chat.module.css';
 
 type Mode = 'panel' | 'inline';
@@ -20,19 +22,11 @@ type Session = { bot: PublicBot; conversationId: string; messages: OmegaUIMessag
 type LoadedSession = Session & { visitorId: string };
 type LoadState = { status: 'loading' } | { status: 'error'; code: string } | { status: 'ready'; session: LoadedSession };
 
-const VISITOR_KEY = 'omega:visitor';
-
-function newVisitorId(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(24));
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  return 'v_' + Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
-}
-
 /** The id that lets a returning visitor see their earlier conversation. */
 function visitorId(): string {
   try {
     const stored = localStorage.getItem(VISITOR_KEY);
-    if (stored && /^[A-Za-z0-9_-]{16,64}$/.test(stored)) return stored;
+    if (stored && VISITOR_ID.test(stored)) return stored;
     const fresh = newVisitorId();
     localStorage.setItem(VISITOR_KEY, fresh);
     return fresh;
@@ -53,8 +47,15 @@ function hostOrigin(): string | null {
   }
 }
 
+/**
+ * Messages for the widget on the host page. They go only to the page the widget said it runs on
+ * (?host=, set by widget.js), so answers are not handed to a page that merely frames the chat.
+ */
 function postToHost(message: Record<string, unknown>) {
-  if (window.parent !== window) window.parent.postMessage({ source: 'omega', ...message }, '*');
+  if (window.parent === window) return;
+  const host = new URLSearchParams(location.search).get('host');
+  const target = host && /^https?:\/\/[^/?#\s]+$/.test(host) ? host : '*';
+  window.parent.postMessage({ source: 'omega', ...message }, target);
 }
 
 function errorCode(error: Error | undefined): string | null {
@@ -87,29 +88,45 @@ export function ChatApp({
 
   useEffect(() => {
     let cancelled = false;
-    const visitor = visitorId();
-    fetch('/api/session', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        botId,
-        visitorId: visitor,
-        parentOrigin: hostOrigin(),
-        pageUrl: document.referrer || null,
-        fresh: round > 0,
-      }),
-    })
-      .then(async (response) => {
-        const body = await response.json();
-        if (cancelled) return;
-        if (!response.ok) setState({ status: 'error', code: body.error ?? 'unknown' });
-        else setState({ status: 'ready', session: { ...(body as Session), visitorId: visitor } });
+    // The embed page asked for the session while this code was still loading (early-session.ts).
+    const early = round === 0 ? takeEarlySession(botId) : null;
+    const visitor = early?.visitor ?? visitorId();
+    const result: Promise<SessionResult> =
+      early?.result ??
+      fetch('/api/session', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          botId,
+          visitorId: visitor,
+          parentOrigin: hostOrigin(),
+          pageUrl: document.referrer || null,
+          fresh: round > 0,
+        }),
       })
-      .catch(() => !cancelled && setState({ status: 'error', code: 'network' }));
+        .then(async (response) => ({ ok: response.ok, body: await response.json() }))
+        .catch(() => ({ ok: false, body: { error: 'network' } }));
+    void result.then(({ ok, body }) => {
+      if (cancelled) return;
+      if (!ok) setState({ status: 'error', code: typeof body.error === 'string' ? body.error : 'unknown' });
+      else setState({ status: 'ready', session: { ...(body as Session), visitorId: visitor } });
+    });
     return () => {
       cancelled = true;
     };
   }, [botId, round]);
+
+  // Escape closes the window. Keys typed inside the frame never reach the host page, so the
+  // frame asks the widget to close itself; the widget then returns focus to where it was.
+  useEffect(() => {
+    if (mode !== 'panel') return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+      postToHost({ type: 'close' });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mode]);
 
   if (state.status === 'loading') {
     const t = STRINGS[preview?.language ?? overrides.language ?? 'sr'];
@@ -183,8 +200,9 @@ function Chat({
     [session.bot, overrides],
   );
   const t = STRINGS[bot.language];
-  // On a Cyrillic page the answers and source names are shown in Cyrillic, whichever script they were written in.
-  const write = bot.language === 'sr-Cyrl' ? toCyrillic : sameText;
+  // On a Cyrillic page the bot's own name is shown in Cyrillic; answers decide for themselves (see answerWriter).
+  const pageCyrillic = bot.language === 'sr-Cyrl';
+  const write = pageCyrillic ? toCyrillic : sameText;
   const accent = safeColor(bot.accentColor);
   const [input, setInput] = useState('');
   const logRef = useRef<HTMLDivElement>(null);
@@ -196,10 +214,10 @@ function Chat({
       new DefaultChatTransport<OmegaUIMessage>({
         api: '/api/chat',
         prepareSendMessagesRequest: ({ messages }) => ({
-          body: { botId: bot.id, visitorId, conversationId, message: messages[messages.length - 1] },
+          body: { botId: bot.id, visitorId, conversationId, page: overrides.language, message: messages[messages.length - 1] },
         }),
       }),
-    [bot.id, visitorId, conversationId],
+    [bot.id, visitorId, conversationId, overrides.language],
   );
 
   const { messages, sendMessage, status, error, addToolOutput, clearError, stop } = useChat<OmegaUIMessage>({
@@ -342,7 +360,7 @@ function Chat({
       </header>
 
       <div className={styles.log} ref={logRef} role="log" aria-live="polite" aria-relevant="additions" aria-busy={busy}>
-        <p className={styles.disclosure}>{(bot.demo ? t.disclosureDemo : t.disclosure)(bot.businessName)}</p>
+        <p className={styles.disclosure}>{(bot.demo ? t.disclosureDemo : t.disclosure)(bot.businessName, bot.contact)}</p>
 
         {bot.greeting && (
           <div className={styles.answer}>
@@ -367,7 +385,7 @@ function Chat({
             isLast={index === messages.length - 1}
             busy={busy}
             t={t}
-            write={message.role === 'assistant' && askedInCyrillic(messages, index) ? toCyrillic : write}
+            write={message.role === 'assistant' ? answerWriter(messages, index, pageCyrillic) : write}
             privacyUrl={bot.privacyUrl}
             onPick={send}
             onLead={submitLead}
@@ -468,17 +486,23 @@ type MessageProps = {
   onCancelForm: (toolCallId: string) => void;
 };
 
+const textOf = (message: OmegaUIMessage) => message.parts.flatMap((p) => (p.type === 'text' ? [p.text] : [])).join('\n');
+
 /**
- * Whether the question before this answer was written in Cyrillic. Such an answer is shown in
- * Cyrillic whichever script the model wrote it in, so the visitor gets the script they used.
+ * How an answer is written on screen. A Serbian answer is shown in Cyrillic on a Cyrillic page
+ * or after a question written in Cyrillic, whichever script the model used, so the visitor
+ * gets the script they read. An English answer is left as it is: in Cyrillic letters it cannot
+ * be read. The answer itself decides; while its first words say nothing, the question does.
  */
-function askedInCyrillic(messages: OmegaUIMessage[], index: number): boolean {
+function answerWriter(messages: OmegaUIMessage[], index: number, pageCyrillic: boolean): (text: string) => string {
+  let question = '';
   for (let i = index - 1; i >= 0; i--) {
-    const message = messages[i];
-    if (message.role !== 'user') continue;
-    return isMostlyCyrillic(message.parts.flatMap((p) => (p.type === 'text' ? [p.text] : [])).join(' '));
+    if (messages[i].role === 'user') {
+      question = textOf(messages[i]);
+      break;
+    }
   }
-  return false;
+  return showInCyrillic({ pageCyrillic, question, answer: textOf(messages[index]) }) ? toCyrillic : sameText;
 }
 
 function Message({ message, isLast, busy, t, write, privacyUrl, onPick, onLead, onCancelForm }: MessageProps) {

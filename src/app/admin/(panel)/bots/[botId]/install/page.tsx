@@ -34,6 +34,12 @@ export default async function InstallPage(props: { params: Promise<{ botId: stri
         </div>
         <pre className={styles.code}>{'AlfaOmega.open()'}</pre>
         <p className={`${styles.muted} ${styles.small}`}>
+          Da se razgovor otvori brže, pozovite <code>AlfaOmega.prepare()</code> kad posetilac pređe mišem preko
+          dugmeta ili ga dodirne (pointerenter, touchstart); tako se prozor učita unapred, a razgovor počinje tek
+          kad se otvori. Ne otvarajte i zatvarajte razgovor radi učitavanja. Pri otvaranju i zatvaranju stranica
+          dobija događaje <code>alfaomega:open</code> i <code>alfaomega:close</code>.
+        </p>
+        <p className={`${styles.muted} ${styles.small}`}>
           {bot.allowedOrigins.length
             ? `Radi samo na: ${bot.allowedOrigins.join(', ')}.`
             : 'Trenutno radi na svakom sajtu. Dozvoljene domene upisujete u podešavanjima.'}

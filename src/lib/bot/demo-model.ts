@@ -98,6 +98,7 @@ export function createDemoModel(options: { delayMs?: number } = {}) {
     modelId: 'demo',
     doStream: async ({ prompt, tools }) => {
       const formOffered = (tools ?? []).some((tool) => tool.name === 'open_form');
+      const handoffOffered = (tools ?? []).some((tool) => tool.name === 'handoff_to_human');
       const messages = prompt as PromptMessage[];
       const last = messages.at(-1)!;
 
@@ -118,7 +119,9 @@ export function createDemoModel(options: { delayMs?: number } = {}) {
         return textReply('To ne mogu da uradim, ali rado pomažem oko naših usluga, cena i termina.', delayMs);
       }
       if (/\b(covek\w*|operater\w*|osob\w+|uzivo|reklamacij\w+|zalb\w+)\b/.test(folded)) {
-        return toolReply('handoff_to_human', { summary: question.slice(0, 500) }, delayMs);
+        return handoffOffered
+          ? toolReply('handoff_to_human', { summary: question.slice(0, 500) }, delayMs)
+          : textReply('Za razgovor sa osobom iz tima javite se direktno, telefonom ili mejlom iz podataka na sajtu.', delayMs);
       }
       if (!formOffered && /\b(zakaz\w*|termin\w*|rezerv\w*|kontakt\w*|ponud\w*|pozov\w*|javite)\b/.test(folded)) {
         return textReply('Za to se javite direktno, telefonom ili mejlom iz podataka na sajtu.', delayMs);

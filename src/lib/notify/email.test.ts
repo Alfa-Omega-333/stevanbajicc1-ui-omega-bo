@@ -40,6 +40,12 @@ describe('createNotifier', () => {
     vi.unstubAllGlobals();
   });
 
+  it('says whether it can send e-mail at all', () => {
+    expect(createNotifier({ apiKey: 'key', appUrl: 'https://omega.example' }).canSend).toBe(true);
+    expect(createNotifier({ apiKey: undefined, appUrl: 'https://omega.example' }).canSend).toBe(false);
+    expect(createNotifier({ apiKey: '', appUrl: 'https://omega.example' }).canSend).toBe(false);
+  });
+
   it('reports that nobody was told when the bot has no notification address', async () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);

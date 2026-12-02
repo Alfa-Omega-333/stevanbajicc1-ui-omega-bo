@@ -25,10 +25,13 @@ const KEEP = new RegExp(
     'https?:\\/\\/\\S+',
     'www\\.\\S+',
     '[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+',
-    '\\b[\\w-]+(?:\\.[\\w-]+)*\\.(?:rs|com|dev|app|net|org|io)\\b(?:\\/\\S*)?',
+    // An account name such as @gozba.vrbas.
+    '(?<![\\w.])@[\\w.]*\\w',
+    '\\b[\\w-]+(?:\\.[\\w-]+)*\\.(?:rs|com|dev|app|net|org|io|ai|eu|me|info|shop|online|site|store)\\b(?:\\/\\S*)?',
     `(?<![\\p{L}\\p{N}])(?:${NAMES.join('|')})(?![\\p{L}\\p{N}])`,
     '(?<=\\d\\s?)h(?![\\p{L}\\p{N}])',
-    '[\\p{L}\\p{N}]*[qwxyQWXY][\\p{L}\\p{N}]*',
+    // Serbian Latin has no q, w, x or y, and never writes "ch" (č is one letter): "chat", "sandwich".
+    '[\\p{L}\\p{N}]*(?:[qwxy]|ch)[\\p{L}\\p{N}]*',
   ].join('|'),
   'giu',
 );
