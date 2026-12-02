@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Bot } from '@/lib/db/repo';
 import { SAMPLE_BOT_ID } from '@/lib/demo-content';
-import { buildSystemPrompt, buildTurnContext } from './prompt';
+import { buildSystemPrompt, buildTurnContext, localTime } from './prompt';
 
 const bot: Bot = {
   id: 'bot_1', name: 'Mila', businessName: 'Salon Lepota', language: 'sr', tone: 'friendly',
@@ -72,6 +72,32 @@ describe('buildTurnContext', () => {
     expect(context).toContain('<source id="12" title="Cenovnik">');
     expect(context).toContain('Šišanje 1.500 RSD');
     expect(context).toContain('2026-11-28');
+  });
+
+  it('dates the message by the business clock, not by the server clock in UTC', () => {
+    // 00:10 in Belgrade on Wednesday is still Tuesday in UTC (winter, UTC+1).
+    const winter = buildTurnContext({ sources: [], flags: [], today: new Date('2026-12-01T23:10:00Z') });
+    expect(winter).toContain('Today is Wednesday, 2026-12-02. Local time: 00:10 (Europe/Belgrade).');
+    // Summer time is UTC+2: 00:30 on Thursday in Belgrade.
+    const summer = buildTurnContext({ sources: [], flags: [], today: new Date('2026-07-01T22:30:00Z') });
+    expect(summer).toContain('Today is Thursday, 2026-07-02. Local time: 00:30');
+    // The night the visitor was told the deadline had passed: 03:10 local, 02:10 UTC.
+    expect(buildTurnContext({ sources: [], flags: [], today: new Date('2026-12-02T02:10:00Z') })).toContain(
+      'Local time: 03:10',
+    );
+  });
+
+  it('gives the time of day so the model can tell whether a deadline has passed', () => {
+    const evening = buildTurnContext({ sources: [], flags: [], today: new Date('2026-12-02T17:05:00Z') });
+    expect(evening).toContain('Today is Wednesday, 2026-12-02. Local time: 18:05');
+  });
+
+  it('can use another time zone and falls back to the default for an unknown one', () => {
+    const at = new Date('2026-12-02T12:00:00Z');
+    expect(buildTurnContext({ sources: [], flags: [], today: at, timeZone: 'America/New_York' })).toContain(
+      'Local time: 07:00 (America/New_York)',
+    );
+    expect(localTime(at, 'Not/AZone')).toEqual(localTime(at, 'Europe/Belgrade'));
   });
 
   it('says plainly when nothing matched', () => {

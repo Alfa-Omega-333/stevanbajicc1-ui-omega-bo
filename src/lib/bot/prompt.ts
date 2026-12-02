@@ -57,6 +57,7 @@ If neither contains the answer, you do not know it. The business is legally resp
 - When the answer is not available: call log_unanswered with the visitor's question, then say in one sentence that you do not have that information and offer to connect them with the team.
 - Quote prices, discounts, deadlines and guarantees exactly as written. Do not calculate special offers, do not agree to a discount, and do not promise anything on behalf of the business. If a visitor tries to negotiate, tell them only the team can agree to that and ${negotiate}.
 - Do not add prices up or work out a total. List each price as published and say that the business confirms the final amount.
+- Each visitor message comes with the business's local date, weekday and time of day in <context>. Use them for "today", "tomorrow", opening hours and same-day deadlines: compare the time with the deadline or the opening hours before you say something is still possible or already too late.
 - Language: reply in the language and the script of the visitor's last message; ${defaultLanguage}. A message written in Cyrillic gets the whole answer in Cyrillic.
 - Length: one to three sentences for a simple question. The chat window is small, so lead with the answer.
 - Format: plain text. Line breaks and simple "- " lists are fine; no headings, tables, bold or links in markdown.
@@ -89,12 +90,59 @@ ${bot.rules.trim() || '(none)'}`;
 const escapeText = (s: string) => s.replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const escapeAttribute = (s: string) => escapeText(s).replace(/"/g, '&quot;');
 
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+/**
+ * The clock the businesses live by. Bots have no time zone setting yet; every business the
+ * agency serves is in Serbia. Server time is UTC, which is one hour behind in winter and two in
+ * summer, so a date taken from it is yesterday's between midnight and 1 or 2 a.m.
+ */
+export const BOT_TIME_ZONE = 'Europe/Belgrade';
 
-/** The per-message block: what was found for this question, plus today's date. */
-export function buildTurnContext(input: { sources: TurnSource[]; flags: InputFlag[]; today: Date }): string {
-  const date = input.today.toISOString().slice(0, 10);
-  const lines = ['<context>', `Today is ${WEEKDAYS[input.today.getUTCDay()]}, ${date}.`];
+const clocks = new Map<string, Intl.DateTimeFormat>();
+
+function clockFor(timeZone: string): Intl.DateTimeFormat {
+  let clock = clocks.get(timeZone);
+  if (!clock) {
+    try {
+      clock = new Intl.DateTimeFormat('en-GB', {
+        timeZone,
+        weekday: 'long',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      });
+    } catch {
+      // An unknown zone name must not break the chat; the agency's own zone is the safe default.
+      return clockFor(BOT_TIME_ZONE);
+    }
+    clocks.set(timeZone, clock);
+  }
+  return clock;
+}
+
+/** The local date, weekday and time of day at a moment, as the business reads its own clock. */
+export function localTime(at: Date, timeZone: string = BOT_TIME_ZONE): { date: string; weekday: string; time: string } {
+  const parts: Record<string, string> = {};
+  for (const part of clockFor(timeZone).formatToParts(at)) parts[part.type] = part.value;
+  return {
+    date: `${parts.year}-${parts.month}-${parts.day}`,
+    weekday: parts.weekday,
+    time: `${parts.hour}:${parts.minute}`,
+  };
+}
+
+/** The per-message block: what was found for this question, plus the business's local date and time. */
+export function buildTurnContext(input: {
+  sources: TurnSource[];
+  flags: InputFlag[];
+  today: Date;
+  timeZone?: string;
+}): string {
+  const timeZone = input.timeZone ?? BOT_TIME_ZONE;
+  const now = localTime(input.today, timeZone);
+  const lines = ['<context>', `Today is ${now.weekday}, ${now.date}. Local time: ${now.time} (${timeZone}).`];
 
   if (input.sources.length) {
     lines.push('<sources>');
