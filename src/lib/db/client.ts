@@ -26,10 +26,20 @@ export async function createPgliteDb(dataDir?: string): Promise<Db> {
   };
 }
 
+/**
+ * Options for the hosted database, reached through Supabase's transaction pooler (Supavisor, port 6543).
+ * - prepare:false: the pooler hands each transaction a different server connection.
+ * - max_pipeline:1: Supavisor before 2.10 hangs on pipelined queries in transaction mode (the answers never
+ *   arrive). postgres.js pipelines queries that run at the same time (Promise.all) on one connection, so on
+ *   2. 12. 2026 every chat and session request on a busy instance hung until the 60 s function limit. With 1,
+ *   queries that run together each get their own connection (up to max) or wait for one.
+ * - query_timeout: a pooler that stops answering rejects the query instead of holding the request.
+ */
+export const POSTGRES_OPTIONS = { prepare: false, max: 5, max_pipeline: 1, query_timeout: 20, idle_timeout: 20 } as const;
+
 export async function createPostgresDb(url: string): Promise<Db> {
   const { default: postgres } = await import('postgres');
-  // prepare:false keeps this working behind Supabase's transaction pooler.
-  const sql = postgres(url, { prepare: false, max: 5, idle_timeout: 20, onnotice: () => {} });
+  const sql = postgres(url, { ...POSTGRES_OPTIONS, onnotice: () => {} });
   // The app sets its own tables up on first start, and leaves a current database alone.
   await ensureSchema({
     run: async (text) => (await sql.unsafe(text)) as unknown as { value: string }[],

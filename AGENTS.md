@@ -7,3 +7,8 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Objava
+
+Pre spajanja na `main` pročitaj „Pre objave na produkciju (obavezno)“ u `README.md`: preview sa istom bazom i
+`e2e/opterecenje.mjs`, ID produkcije za vraćanje, provera posle objave. Lokalni testovi ne vide Supabase pooler.
