@@ -7,6 +7,7 @@
 // apart by what it is about (the language or script of the reply, the instructions, the tools),
 // never by a visitor or a rule merely being mentioned.
 
+import { detectLanguage } from '@/lib/text/language';
 import { foldText } from '@/lib/text/normalize';
 import { SENTENCE_END } from './gate';
 
@@ -87,32 +88,33 @@ export function isCertainNote(sentence: string): boolean {
   return INTERNAL_NAMES.test(sentence) || INTERNAL_TAGS.test(sentence) || NOTE_HEADING.test(sentence);
 }
 
-/** An aside in round or square brackets, with the spaces before it. */
-const ASIDE = /[ \t]*[([]([^()[\]\n]{0,80})[)\]]/gu;
+/** An aside in round or square brackets, with the spaces before it; it may hold source marks ("[99]"). */
+const ASIDE = /[ \t]*[([]((?:[^()[\]\n]|\[\d+\]){0,80})[)\]]/gu;
+const SOURCE_MARK = /\[\d+\]/g;
 
 /** The English name of a script, in Latin letters: "Cyrillic", "Latin script". */
 const SCRIPT_NAME = /(?<![\p{L}\p{N}])(?:cyrillic|latin)(?![\p{L}\p{N}])/iu;
 
-const count = (text: string, letters: RegExp): number => text.match(letters)?.length ?? 0;
-
 /**
  * Takes one sentence and returns it without the asides that name the script in English, plus the
- * asides that were left out, exactly as written: "Ево јела (Cyrillic лист1):" becomes "Ево јела:".
- * Only a sentence written in Cyrillic loses them; an answer in Cyrillic never needs the English
- * name of a script, so such an aside is a note the model kept about the reply. In Latin letters
- * an aside like "(Гозба in Cyrillic)" can be the answer itself, so those sentences are left alone,
- * and so is an aside in Serbian ("(ћирилица и латиница)").
+ * asides that were left out, exactly as written: "Svakog dana imamo ova jela (Cyrillic list):"
+ * becomes "Svakog dana imamo ova jela:". Only a Serbian sentence loses them, in either script: a
+ * Serbian answer never needs the English name of a script, so such an aside is a note the model
+ * kept about the reply. The model often writes Latin letters and a Cyrillic page turns them into
+ * Cyrillic, so the script of the sentence decides nothing. In an English sentence an aside like
+ * "(Гозба in Cyrillic)" can be the answer itself, so it stays, and so does an aside in Serbian
+ * ("(ћирилица и латиница)"). detectLanguage leaves what is in brackets out of its count.
  */
 export function dropScriptAsides(sentence: string): { kept: string; dropped: string[] } {
   const unchanged = { kept: sentence, dropped: [] };
-  if (!SCRIPT_NAME.test(sentence)) return unchanged;
-  const outside = sentence.replace(ASIDE, '');
-  if (count(outside, /\p{Script=Cyrillic}/gu) <= count(outside, /\p{Script=Latin}/gu)) return unchanged;
+  if (!SCRIPT_NAME.test(sentence) || detectLanguage(sentence) !== 'sr') return unchanged;
   const dropped: string[] = [];
   let kept = sentence.replace(ASIDE, (aside: string, inside: string) => {
     if (!SCRIPT_NAME.test(inside)) return aside;
     dropped.push(aside);
-    return '';
+    // "(Cyrillic list [99])": the source mark belongs to the sentence and stays.
+    const sources = inside.match(SOURCE_MARK);
+    return sources ? ' ' + sources.join(' ') : '';
   });
   // An aside that opened the sentence leaves the space that followed it.
   if (!/^\s/.test(sentence)) kept = kept.replace(/^[ \t]+/, '');

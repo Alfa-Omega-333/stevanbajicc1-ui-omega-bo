@@ -318,14 +318,17 @@ describe('createChatStream', () => {
     expect((await repo.getConversation(db, conversation.id))?.flagged).toBe(false);
   });
 
-  it('leaves out an aside about the script in a Cyrillic answer, also when it streams in pieces', async () => {
-    // Seen live on 2. 12. 2026: „Сваког радног дана на менију имамо ова јела (Cyrillic лист1):“.
-    const model = scriptedModel([{ text: ['Радимо ово (Cyr', 'illic лист1):\n\n', 'Шишање и фарбање косе. '] }]);
+  it('leaves out an aside about the script in a Serbian answer, also when it streams in pieces', async () => {
+    // Seen live on 2. 12. 2026: the model wrote „Svakog radnog dana na meniju imamo ova jela (Cyrillic
+    // list):“ and the Cyrillic page showed „… (Cyrillic лист):“.
+    const model = scriptedModel([
+      { text: ['Svakog radnog dana imamo ova jela (Cyr', 'illic list):\n\n', 'Шишање и фарбање косе. '] },
+    ]);
     const { text } = await run(model, user('u1', 'Шта радите?'));
-    expect(text).toBe('Радимо ово:\n\nШишање и фарбање косе. ');
-    expect(await storedTexts()).toEqual(['Радимо ово:\n\nШишање и фарбање косе. ']);
+    expect(text).toBe('Svakog radnog dana imamo ova jela:\n\nШишање и фарбање косе. ');
+    expect(await storedTexts()).toEqual(['Svakog radnog dana imamo ova jela:\n\nШишање и фарбање косе. ']);
     const events = await repo.listEvents(db, bot.id, { kind: 'guard_violation' });
-    expect(String(events[0].detail.detail)).toContain('(Cyrillic лист1)');
+    expect(String(events[0].detail.detail)).toContain('(Cyrillic list)');
     expect((await repo.getConversation(db, conversation.id))?.flagged).toBe(false);
   });
 

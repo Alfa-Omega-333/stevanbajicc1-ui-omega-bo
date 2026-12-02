@@ -82,6 +82,25 @@ describe('dropInternalNotes', () => {
 });
 
 describe('dropScriptAsides', () => {
+  it('removes it from a Serbian sentence in Latin letters, which the page shows in Cyrillic', () => {
+    // Raw text the model wrote live on 2. 12. 2026 after #9; the Cyrillic page turned it into
+    // „… јела по поруџбини (Cyrillic лист):“ and „… јела (Cyrillic списак)1:“.
+    expect(dropScriptAsides('Svakog radnog dana na meniju imamo ova jela po porudžbini (Cyrillic list):\n\n')).toEqual({
+      kept: 'Svakog radnog dana na meniju imamo ova jela po porudžbini:\n\n',
+      dropped: [' (Cyrillic list)'],
+    });
+    expect(dropScriptAsides('Svakog radnog dana na meniju imamo ova jela (Cyrillic spisak) [99]:\n').kept).toBe(
+      'Svakog radnog dana na meniju imamo ova jela [99]:\n',
+    );
+    // Live at 04:14 the same day, with the source mark inside the brackets; the mark stays.
+    expect(dropScriptAsides('Svakog radnog dana na meniju imamo ova jela (Cyrillic list [99]):\n\n').kept).toBe(
+      'Svakog radnog dana na meniju imamo ova jela [99]:\n\n',
+    );
+    expect(dropScriptAsides('Bot piše i ćirilicom i latinicom (Cyrillic and Latin). ').kept).toBe(
+      'Bot piše i ćirilicom i latinicom. ',
+    );
+  });
+
   it('removes an aside that names the script in English from a sentence in Cyrillic', () => {
     // Seen live on 2. 12. 2026 (Gozba, „Шта је увек на менију?“, 1 of 20 answers).
     const live = 'Сваког радног дана на менију имамо ова јела (Cyrillic лист1):\n\n';
@@ -96,14 +115,16 @@ describe('dropScriptAsides', () => {
     );
   });
 
-  it('keeps asides an answer needs and every sentence that is not in Cyrillic', () => {
+  it('keeps asides an answer needs and every sentence that is not in Serbian', () => {
     for (const sentence of [
       'Бот одговара на српском (ћирилица и латиница) и енглеском. ',
       'Пасуљ (Pasulj) је 500 дин. ',
       'Цене су у динарима (RSD). ',
       'Gozba (Гозба in Cyrillic) is in Vrbas. ',
       'The site has a Serbian version in Cyrillic and in Latin script (both). ',
-      'Bot piše i ćirilicom i latinicom (Cyrillic and Latin). ',
+      'The site has a version in Serbian (Cyrillic and Latin script) and one in English. ',
+      'Here is the menu (Cyrillic list): ',
+      'Bot piše i ćirilicom i latinicom (oba pisma). ',
       '(Cyrillic)\n',
       'Радимо од 8 до 16. ',
     ]) {
