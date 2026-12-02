@@ -209,6 +209,17 @@
     else open();
   }
 
+  // The chat loads in a frame the first time it is needed. A pointer resting on the button, a
+  // finger touching it or the keyboard reaching it starts that a moment before the click, so the
+  // window is ready sooner. Pages that open the chat from their own buttons can call prepare().
+  function prepare() {
+    ensureIframe();
+  }
+  ['pointerenter', 'touchstart', 'focus'].forEach(function (name) {
+    launcher.addEventListener(name, prepare, { passive: true });
+    teaser.addEventListener(name, prepare, { passive: true });
+  });
+
   launcher.addEventListener('click', toggle);
   teaser.addEventListener('click', open);
   teaserClose.addEventListener('click', function () { hideTeaser(true); });
@@ -291,10 +302,17 @@
     }
   }
 
-  window.AlfaOmega = { open: open, close: close, toggle: toggle, ask: ask };
+  window.AlfaOmega = { open: open, close: close, toggle: toggle, ask: ask, prepare: prepare };
 
   function mount() {
     document.body.appendChild(host);
+    // The frame and its requests go to the app; a warm connection saves a handshake when it opens.
+    try {
+      var hint = document.createElement('link');
+      hint.rel = 'preconnect';
+      hint.href = base;
+      document.head.appendChild(hint);
+    } catch { /* no head: nothing to gain */ }
     fetch(base + '/api/bots/' + encodeURIComponent(botId) + '/public')
       .then(function (response) { return response.ok ? response.json() : null; })
       .then(function (config) {

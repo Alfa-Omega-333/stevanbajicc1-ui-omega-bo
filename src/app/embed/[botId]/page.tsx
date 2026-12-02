@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { ChatApp } from '@/components/chat/ChatApp';
+import { earlySessionScript } from '@/components/chat/early-session';
 import { readOverrides } from '@/components/chat/overrides';
 import * as repo from '@/lib/db/repo';
 import { database } from '@/lib/runtime';
@@ -20,5 +21,12 @@ export default async function EmbedPage(props: {
     ? { theme: bot.theme, language: overrides.language ?? bot.language, greeting: overrides.greeting ?? bot.greeting }
     : null;
 
-  return <ChatApp botId={botId} mode={query.mode === 'inline' ? 'inline' : 'panel'} overrides={overrides} preview={preview} />;
+  const early = earlySessionScript(botId);
+  return (
+    <>
+      {/* Asks for the session while the chat's JavaScript is still loading. */}
+      {early && <script dangerouslySetInnerHTML={{ __html: early }} />}
+      <ChatApp botId={botId} mode={query.mode === 'inline' ? 'inline' : 'panel'} overrides={overrides} preview={preview} />
+    </>
+  );
 }

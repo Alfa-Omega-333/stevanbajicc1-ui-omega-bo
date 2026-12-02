@@ -145,20 +145,19 @@ export async function handleChat(deps: HandlerDeps, request: Request): Promise<R
   if (!parsed.success) return fail(400, 'bad_request');
   const input = parsed.data;
 
-  const bot = await activeBot(deps.db, input.botId);
-  if (!bot) return fail(404, 'bot_not_found');
-
   const visitorHash = hashVisitor(input.visitorId, deps.secret);
-  const conversation = await repo.getConversationForVisitor(deps.db, input.conversationId, bot.id, visitorHash);
-  if (!conversation) return fail(404, 'conversation_not_found');
-
   const now = deps.now?.();
-  const perVisitor = await repo.hitRateLimit(deps.db, `chat:v:${bot.id}:${visitorHash}`, {
-    limit: 12, windowSeconds: 60, now,
-  });
-  const perIp = await repo.hitRateLimit(deps.db, `chat:ip:${hashIp(clientIp(request), deps.secret)}`, {
-    limit: 40, windowSeconds: 60, now,
-  });
+  // One round trip instead of four: the visitor waits for these before the model is asked.
+  // A request for a missing bot or conversation still counts toward the limits, which only
+  // makes probing slower.
+  const [bot, conversation, perVisitor, perIp] = await Promise.all([
+    activeBot(deps.db, input.botId),
+    repo.getConversationForVisitor(deps.db, input.conversationId, input.botId, visitorHash),
+    repo.hitRateLimit(deps.db, `chat:v:${input.botId}:${visitorHash}`, { limit: 12, windowSeconds: 60, now }),
+    repo.hitRateLimit(deps.db, `chat:ip:${hashIp(clientIp(request), deps.secret)}`, { limit: 40, windowSeconds: 60, now }),
+  ]);
+  if (!bot) return fail(404, 'bot_not_found');
+  if (!conversation) return fail(404, 'conversation_not_found');
   if (!perVisitor.allowed || !perIp.allowed) return fail(429, 'too_many_requests');
 
   try {

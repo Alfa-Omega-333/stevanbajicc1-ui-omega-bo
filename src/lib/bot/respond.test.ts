@@ -1,9 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { UIMessage } from 'ai';
+import { createAnthropic } from '@ai-sdk/anthropic';
+import type { LanguageModel, UIMessage } from 'ai';
+import { MockLanguageModelV4 } from 'ai/test';
 import type { Db } from '@/lib/db/client';
 import { createTestDb } from '@/lib/db/test-db';
 import * as repo from '@/lib/db/repo';
-import { createChatStream, type NotifyEvent } from './respond';
+import { createChatStream, isAnswerSoFar, recentTurns, type NotifyEvent } from './respond';
 import { promptText, readChat, scriptedModel } from './test-helpers';
 
 let db: Db;
@@ -47,7 +49,7 @@ beforeEach(async () => {
 
 const user = (id: string, text: string): UIMessage => ({ id, role: 'user', parts: [{ type: 'text', text }] });
 
-const run = async (model: ReturnType<typeof scriptedModel>, incoming: UIMessage) => {
+const run = async (model: LanguageModel, incoming: UIMessage) => {
   const stream = await createChatStream(
     {
       db,
@@ -299,6 +301,120 @@ describe('createChatStream', () => {
     expect((await repo.getConversation(db, conversation.id))?.flagged).toBe(false);
   });
 
+  it('shows the first sentences of a long answer while the model is still writing', async () => {
+    let push!: (chunk: unknown) => void;
+    let end!: () => void;
+    let asked!: () => void;
+    const modelAsked = new Promise<void>((resolve) => (asked = resolve));
+    const usage = {
+      inputTokens: { total: 100, noCache: 100, cacheRead: undefined, cacheWrite: undefined },
+      outputTokens: { total: 20, text: 20, reasoning: undefined },
+    };
+    const model = new MockLanguageModelV4({
+      doStream: async () => ({
+        stream: new ReadableStream({
+          start(controller) {
+            push = (chunk) => controller.enqueue(chunk);
+            end = () => {
+              controller.enqueue({ type: 'text-end', id: 't1' });
+              controller.enqueue({ type: 'finish', finishReason: { unified: 'stop', raw: undefined }, logprobs: undefined, usage });
+              controller.close();
+            };
+            controller.enqueue({ type: 'text-start', id: 't1' });
+            asked();
+          },
+        }) as never,
+      }),
+    });
+    const stream = await createChatStream({ db, model, now }, { bot, conversation, incoming: user('u1', 'Koliko košta šišanje i farbanje?') });
+    const reader = stream.getReader();
+    const seen: string[] = [];
+    const firstWords = (async () => {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) return null;
+        if (value.type === 'text-delta') {
+          seen.push(value.delta);
+          return value;
+        }
+      }
+    })();
+    await modelAsked;
+    push({ type: 'text-delta', id: 't1', delta: 'Žensko šišanje košta 1.500 RSD [1]. ' });
+    push({ type: 'text-delta', id: 't1', delta: 'Farbanje kose je 3.000 RSD [1]. ' });
+    push({ type: 'text-delta', id: 't1', delta: 'Konačan iznos potvrđuje salon' });
+    // The model has not finished; the first two sentences are already on their way.
+    const first = await Promise.race([firstWords, new Promise((resolve) => setTimeout(() => resolve('timeout'), 1000))]);
+    expect(first).not.toBe('timeout');
+    expect(seen.join('')).toContain('Žensko šišanje košta 1.500 RSD [1]. ');
+    end();
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (value.type === 'text-delta') seen.push(value.delta);
+    }
+    expect(seen.join('')).toBe(
+      'Žensko šišanje košta 1.500 RSD [1]. Farbanje kose je 3.000 RSD [1]. Konačan iznos potvrđuje salon',
+    );
+  });
+
+  it('keeps an answer the visitor has already seen when the model searches after it', async () => {
+    const model = scriptedModel([
+      {
+        text: 'Žensko šišanje košta 1.500 RSD [1]. Farbanje kose je 3.000 RSD [1]. ',
+        toolName: 'search_knowledge',
+        input: { query: 'radno vreme' },
+      },
+      { text: 'Farbanje kose je 3.000 RSD [1]. Radimo od 9 do 17 časova [2]. ' },
+    ]);
+    const { text } = await run(model, user('u1', 'Koliko košta šišanje i farbanje, i kada radite?'));
+    expect(text).toBe('Žensko šišanje košta 1.500 RSD [1]. Farbanje kose je 3.000 RSD [1]. Radimo od 9 do 17 časova [2]. ');
+    // The model sees what it already wrote, so it does not start over.
+    expect(promptText(model, 1)).toContain('Žensko šišanje košta 1.500 RSD');
+  });
+
+  it('asks Anthropic to cache the instructions and the conversation, at low effort', async () => {
+    let body: Record<string, unknown> | null = null;
+    const anthropic = createAnthropic({
+      apiKey: 'test-key',
+      fetch: async (_url, init) => {
+        body = JSON.parse(String(init?.body));
+        return new Response(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'test' } }), {
+          status: 400,
+          headers: { 'content-type': 'application/json' },
+        });
+      },
+    });
+    await run(anthropic('claude-sonnet-5-5'), user('u1', 'Koliko košta šišanje?'));
+    expect(body).not.toBeNull();
+    const sent = body as unknown as { cache_control: unknown; system: { cache_control?: unknown }[]; output_config?: { effort?: string } };
+    expect(sent.cache_control).toEqual({ type: 'ephemeral' });
+    expect(sent.system.at(-1)?.cache_control).toEqual({ type: 'ephemeral' });
+    expect(sent.output_config?.effort).toBe('low');
+  });
+
+  it('gives the model only the latest questions of a very long conversation', async () => {
+    const earlier: UIMessage[] = [];
+    for (let i = 0; i < 20; i++) {
+      earlier.push(user(`old${i}`, `Staro pitanje broj ${i}`), {
+        id: `ans${i}`,
+        role: 'assistant',
+        parts: [{ type: 'text', text: `Odgovor broj ${i}. ` }],
+      });
+    }
+    await repo.saveMessages(db, conversation.id, earlier);
+    const model = scriptedModel([{ text: 'Radimo od 9 do 17 časova [2]. ' }]);
+    await run(model, user('u21', 'Kada radite?'));
+    const prompt = promptText(model, 0);
+    expect(prompt).not.toContain('Staro pitanje broj 0"');
+    expect(prompt).not.toContain('Staro pitanje broj 8"');
+    expect(prompt).toContain('Staro pitanje broj 12');
+    expect(prompt).toContain('Staro pitanje broj 19');
+    expect(prompt).toContain('Kada radite?');
+    // Everything is still stored.
+    expect(await repo.loadMessages(db, conversation.id)).toHaveLength(42);
+  });
+
   it('stops and waits for the visitor when the model opens a form', async () => {
     const model = scriptedModel([{ toolName: 'open_form', input: { kind: 'contact', reason: 'Ponuda za venčanje' } }]);
     const { chunks } = await run(model, user('u1', 'Hoću ponudu'));
@@ -365,5 +481,34 @@ describe('createChatStream', () => {
     expect(promptText(model, 0)).toContain('attempt to change your rules');
     const events = await repo.listEvents(db, bot.id, { kind: 'input_flag' });
     expect(events[0].detail).toMatchObject({ flags: ['override'] });
+  });
+});
+
+describe('isAnswerSoFar', () => {
+  it('waits on a short preface and lets two sentences or one long one through', () => {
+    expect(isAnswerSoFar('Let me check. ')).toBe(false);
+    expect(isAnswerSoFar('Pasulj košta 500 dinara [3]. ')).toBe(false);
+    expect(isAnswerSoFar('Pasulj košta 500 dinara [3]. Uvek je na meniju. ')).toBe(true);
+    expect(
+      isAnswerSoFar('Porudžbine za poneti i dostavu za isti dan primamo do 18:00, a subotom do 16:00 časova [2]. '),
+    ).toBe(true);
+  });
+});
+
+describe('recentTurns', () => {
+  const turns = (n: number): UIMessage[] =>
+    Array.from({ length: n }, (_, i): UIMessage[] => [
+      { id: `q${i}`, role: 'user', parts: [{ type: 'text', text: `q${i}` }] },
+      { id: `a${i}`, role: 'assistant', parts: [{ type: 'text', text: `a${i}` }] },
+    ]).flat();
+
+  it('keeps a normal conversation whole', () => {
+    expect(recentTurns(turns(12))).toHaveLength(24);
+  });
+
+  it('starts at a question and lets old questions go six at a time', () => {
+    expect(recentTurns(turns(13))[0].id).toBe('q6');
+    expect(recentTurns(turns(18))[0].id).toBe('q6');
+    expect(recentTurns(turns(19))[0].id).toBe('q12');
   });
 });

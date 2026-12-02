@@ -15,7 +15,7 @@ import {
 } from 'ai';
 import type { Db } from '@/lib/db/client';
 import * as repo from '@/lib/db/repo';
-import { createSentenceGate } from '@/lib/guard/gate';
+import { createSentenceGate, SENTENCE_END } from '@/lib/guard/gate';
 import { classifyInput, type InputFlag } from '@/lib/guard/input';
 import { dropInternalNotes } from '@/lib/guard/notes';
 import { checkOutput, type GuardContext } from '@/lib/guard/output';
@@ -123,6 +123,35 @@ export const answeredAndLogged: StopCondition<OmegaTools> = ({ steps }) => {
   );
 };
 
+/**
+ * Whether the text a step has shown so far is the answer rather than a preface to a search:
+ * two finished sentences, or one long one. A model about to search writes a few words at most
+ * ("Let me check."); a note to itself is removed before it gets here.
+ */
+export function isAnswerSoFar(text: string): boolean {
+  const sentences = text.match(SENTENCE_END)?.length ?? 0;
+  return sentences >= 2 || (sentences >= 1 && text.trim().length >= 60);
+}
+
+/** How many of the latest questions, with their answers, the model is given. */
+const MODEL_TURNS = 12;
+/** The oldest questions are let go this many at a time, so the start of the prompt stays put and cached. */
+const TURN_STEP = 6;
+
+/**
+ * The end of a long conversation, cut before a visitor question. A returning visitor continues the
+ * same conversation for up to 30 days; resending all of it with every message makes each answer
+ * slower and dearer without helping it. The full conversation is still stored and still grounds
+ * the guard. The cut moves in steps rather than with every message, so the provider's cache of
+ * the conversation keeps working between steps.
+ */
+export function recentTurns<T extends UIMessage>(messages: T[], maxTurns = MODEL_TURNS, step = TURN_STEP): T[] {
+  const starts = messages.flatMap((m, i) => (m.role === 'user' ? [i] : []));
+  if (starts.length <= maxTurns) return messages;
+  const drop = Math.min(Math.ceil((starts.length - maxTurns) / step) * step, starts.length - 1);
+  return messages.slice(starts[drop]);
+}
+
 function textOf(message: UIMessage): string {
   return message.parts
     .filter((p): p is { type: 'text'; text: string } => p.type === 'text')
@@ -164,13 +193,19 @@ export async function createChatStream(
   const now = deps.now ?? (() => new Date());
   const notify: Notifier = deps.notify ?? (async () => false);
 
-  const history = (await repo.loadMessages(db, conversation.id)) as OmegaUIMessage[];
+  const isNewQuestion = turn.incoming.role === 'user';
+  // Everything the turn needs from the database, read in one round trip.
+  const [stored, chunks, used] = await Promise.all([
+    repo.loadMessages(db, conversation.id),
+    repo.listChunks(db, bot.id),
+    isNewQuestion ? repo.getUsage(db, bot.id, now()) : null,
+  ]);
+  const history = stored as OmegaUIMessage[];
   const messages = mergeIncoming(history, turn.incoming) as OmegaUIMessage[];
   const lastQuestion = [...messages].reverse().find((m) => m.role === 'user');
   const texts = textsFor(bot, lastQuestion ? textOf(lastQuestion) : null);
-  const chunks = await repo.listChunks(db, bot.id);
-  const isNewQuestion = turn.incoming.role === 'user';
 
+  const records: Promise<unknown>[] = [];
   if (isNewQuestion) {
     const question = messages.at(-1)!;
     const previousQuestion = [...history].reverse().find((m) => m.role === 'user');
@@ -182,24 +217,28 @@ export async function createChatStream(
       data: { sources, flags, date: now().toISOString() },
     });
     if (flags.length) {
-      await repo.logEvent(db, { botId: bot.id, conversationId: conversation.id, kind: 'input_flag', detail: { flags } });
-      await repo.markConversation(db, conversation.id, { flagged: true });
-    }
-  }
-  // Stored before the model is asked, so the question is kept even if the answer fails.
-  await repo.saveMessages(db, conversation.id, messages);
-
-  if (isNewQuestion) {
-    const used = await repo.getUsage(db, bot.id, now());
-    if (used.messages >= bot.monthlyMessageLimit) {
-      await repo.logEvent(db, { botId: bot.id, conversationId: conversation.id, kind: 'limit_reached' });
-      const direct = [bot.handoffPhone, bot.handoffEmail].filter(Boolean).join(' · ');
-      return fixedReply(
-        direct ? `${texts.limit} ${texts.contact}: ${direct}` : texts.limit,
-        messages,
-        (all) => repo.saveMessages(db, conversation.id, all),
+      records.push(
+        repo.logEvent(db, { botId: bot.id, conversationId: conversation.id, kind: 'input_flag', detail: { flags } }),
+        repo.markConversation(db, conversation.id, { flagged: true }),
       );
     }
+  }
+  // The question is stored as the model starts, so it is kept even if the answer fails. The
+  // model does not wait for the database; the final save waits for this one, so an older copy
+  // can never overwrite the finished conversation.
+  records.push(repo.saveMessages(db, conversation.id, messages));
+  const recorded = Promise.all(records).then(
+    () => undefined,
+    (error) => console.error('[chat] Could not store the question:', error instanceof Error ? error.message : error),
+  );
+
+  if (used && used.messages >= bot.monthlyMessageLimit) {
+    const logged = repo.logEvent(db, { botId: bot.id, conversationId: conversation.id, kind: 'limit_reached' });
+    const direct = [bot.handoffPhone, bot.handoffEmail].filter(Boolean).join(' · ');
+    return fixedReply(direct ? `${texts.limit} ${texts.contact}: ${direct}` : texts.limit, messages, async (all) => {
+      await Promise.all([recorded, logged]);
+      await repo.saveMessages(db, conversation.id, all);
+    });
   }
 
   // Every source shown in this conversation, by id.
@@ -258,11 +297,15 @@ export async function createChatStream(
     // A text part is opened only once it has something to show. A step whose text was all
     // dropped then leaves no empty part behind, which the model API would refuse next turn.
     const unopened = new Map<string, TextStreamPart<TOOLS>>();
-    // The text of a step waits here until the step ends. A step that ends in a search holds only
-    // a partial answer or a note to itself ("English reply; no guessing"), and the answer comes
-    // after the result. Its text is then dropped; the model does not see it either, so it writes
-    // the whole answer again and nothing is lost.
+    // The first words of a step wait here. A step that ends in a search holds only a partial
+    // answer or a note to itself ("English reply; no guessing"), and the answer comes after the
+    // result; such text is dropped, and since the model does not see it either, it writes the
+    // whole answer again and nothing is lost. Once a step has written enough to be the answer
+    // itself (see isAnswerSoFar), it streams sentence by sentence, so the visitor does not wait
+    // for the last word before seeing the first.
     let held: TextStreamPart<TOOLS>[] = [];
+    let stepText = '';
+    let live = false;
     const release = (controller: TransformStreamDefaultController<TextStreamPart<TOOLS>>) => {
       for (const part of held) controller.enqueue(part);
       held = [];
@@ -277,10 +320,15 @@ export async function createChatStream(
             unopened.delete(id);
           }
           held.push(from ? { ...from, text } : { type: 'text-delta', id, text });
+          stepText += text;
+          if (!live && isAnswerSoFar(stepText)) live = true;
+          if (live) release(controller);
         };
         switch (chunk.type) {
           case 'start-step':
             repeats.nextStep();
+            stepText = '';
+            live = false;
             break;
           case 'text-start':
             unopened.set(chunk.id, chunk);
@@ -294,12 +342,14 @@ export async function createChatStream(
             const rest = withoutNotes(repeats.flush());
             show(chunk.id, (rest ? gate.push(rest) : '') + gate.flush());
             if (!unopened.delete(chunk.id)) held.push(chunk);
+            if (live) release(controller);
             return;
           }
           case 'tool-input-start':
           case 'tool-call':
             // Once the guard has replaced a sentence, its notice must stay: nothing follows it.
-            if (chunk.toolName === 'search_knowledge' && !gate.blocked) {
+            // Text the visitor has already seen stays too, and the rest of its step with it.
+            if (chunk.toolName === 'search_knowledge' && !gate.blocked && !live) {
               held = [];
               repeats.discardStep();
             } else {
@@ -353,7 +403,7 @@ export async function createChatStream(
           content: buildSystemPrompt(bot),
           providerOptions: { anthropic: { cacheControl: { type: 'ephemeral' } } },
         },
-        messages: await convertToModelMessages<OmegaUIMessage>(messages, {
+        messages: await convertToModelMessages<OmegaUIMessage>(recentTurns(messages), {
           tools,
           ignoreIncompleteToolCalls: true,
           convertDataPart: (part) =>
@@ -367,8 +417,14 @@ export async function createChatStream(
         stopWhen: [isStepCount(5), hasToolCall('show_options'), answeredAndLogged],
         experimental_transform: guard,
         providerOptions: {
-          // Low effort keeps the first words fast; a support answer rarely needs deep reasoning.
-          anthropic: { effort: 'low' },
+          anthropic: {
+            // Low effort keeps the first words fast; a support answer rarely needs deep reasoning.
+            effort: 'low',
+            // The system prompt carries its own cache mark. This one asks Anthropic to cache the
+            // conversation as well, up to its last message: the step after a search, and the
+            // visitor's next question, then read everything before it from the cache.
+            cacheControl: { type: 'ephemeral' },
+          },
           // If the chosen model is unavailable, the gateway tries the next one instead of failing.
           gateway: { models: fallbackModels(bot.model) },
         },
@@ -390,9 +446,11 @@ export async function createChatStream(
       );
     },
     onEnd: async ({ messages: all }) => {
-      await Promise.all(violations);
-      await repo.saveMessages(db, conversation.id, all);
-      if (isNewQuestion) await repo.addUsage(db, bot.id, { messages: 1, ...usage }, now());
+      await Promise.all([...violations, recorded]);
+      await Promise.all([
+        repo.saveMessages(db, conversation.id, all),
+        isNewQuestion ? repo.addUsage(db, bot.id, { messages: 1, ...usage }, now()) : null,
+      ]);
     },
   });
 }

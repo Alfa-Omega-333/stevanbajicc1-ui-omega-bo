@@ -53,7 +53,7 @@ Primer je u `.env.example`.
 npm test
 ```
 
-165 testova: pretraga sadržaja, zaštita odgovora, tok razgovora, forme, panel i baza. Isti testovi rade i nad pravim Postgresom:
+Testovi: pretraga sadržaja, zaštita odgovora, tok razgovora, forme, panel i baza. Isti testovi rade i nad pravim Postgresom:
 
 ```bash
 TEST_DATABASE_URL=postgres://korisnik:lozinka@host:5432/baza npm test
@@ -65,13 +65,21 @@ Deset provera nad pravim AI modelom (troše malo novca, pa se puštaju samo na z
 AI_GATEWAY_API_KEY=... npm run eval
 ```
 
+Brzina jednog odgovora bez pravog modela i mreže (lokalna baza sa kašnjenjem od 15 ms po upitu umesto Supabase-a, demo model umesto AI-ja): koliko server radi pre nego što pita model, kada prva reč napusti server i koliko upita ka bazi ide u jednom odgovoru.
+
+```bash
+npm run bench
+```
+
 U folderu `e2e` su dva prolaza kroz pregledač (widget i panel). Traže paket `playwright` i pokrenutu aplikaciju.
 
 ## Kako radi
 
 - **Sadržaj** se deli na odeljke. Na svako pitanje traže se odeljci koji mu odgovaraju; pretraga razume latinicu, ćirilicu, kucanje bez kvačica i padeže.
-- **Model** dobija osnovne podatke o firmi, interna pravila i nađene odeljke, i odgovara samo iz toga.
-- **Zaštita** proverava svaku rečenicu pre nego što je kupac vidi. Cena ili procenat kojih nema u sadržaju, obećanje u ime firme i ispisivanje internih pravila zamenjuju se ponudom za razgovor sa timom.
+- **Model** dobija osnovne podatke o firmi, interna pravila i nađene odeljke, i odgovara samo iz toga. Uz svako pitanje dobija i datum, dan i sat po vremenu firme (Europe/Belgrade), ne po UTC-u. Uputstvo i razgovor idu sa oznakom za keš (Anthropic prompt caching), a dug razgovor modelu ide samo od skorijih pitanja.
+- **Brzina**: server čita bazu u jednom krugu, pitanje upisuje dok model već piše, a odgovor kreće ka posetiocu rečenicu po rečenicu čim je jasno da je to odgovor, a ne uvod u pretragu. Prozor traži sesiju dok mu se JavaScript još učitava, a widget ga počinje da učitava već kad pokazivač stane na dugme (`AlfaOmega.prepare()` za sajtove koji otvaraju razgovor svojim dugmetom).
+- **Zaštita** proverava svaku rečenicu pre nego što je kupac vidi. Cena ili procenat kojih nema u sadržaju, obećanje u ime firme i ispisivanje internih pravila zamenjuju se ponudom za razgovor sa timom (bez imejla za obaveštenja: direktnim kontaktom). Beleške koje model piše sebi (jezik, pravila, nazivi alata i blokova) izostavljaju se.
+- **Predaja čoveku** postoji samo kad bot ima imejl za obaveštenja; bez njega bot daje telefon ili imejl i ne obećava da će se neko javiti, a zaglavlje prozora kaže isto.
 - **Forme** otvara bot, a popunjava i šalje kupac, uz saglasnost. Bot ne može sam da upiše kontakt.
 - **Limiti**: broj poruka po posetiocu u minutu i mesečni limit po botu, da trošak ne može da iznenadi.
 

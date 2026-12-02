@@ -108,6 +108,28 @@ describe('conversations', () => {
     expect((await repo.getConversation(db, conversation.id))?.messageCount).toBe(3);
   });
 
+  it('stores a long conversation in a few statements, not one per message', async () => {
+    const bot = await newBot();
+    const conversation = await repo.startConversation(db, { botId: bot.id, visitorHash: 'v1' });
+    const messages = Array.from({ length: 450 }, (_, i) => message(`m${i}`, i % 2 ? 'assistant' : 'user', `Poruka ${i}`));
+    let statements = 0;
+    const counting = { ...db, query: (sql: string, params?: unknown[]) => (statements++, db.query(sql, params)) } as typeof db;
+    await repo.saveMessages(counting, conversation.id, messages);
+    // Three inserts of up to 200 rows, then the count.
+    expect(statements).toBe(4);
+    const stored = await repo.loadMessages(db, conversation.id);
+    expect(stored.map((m) => m.id)).toEqual(messages.map((m) => m.id));
+    expect((await repo.getConversation(db, conversation.id))?.messageCount).toBe(450);
+  });
+
+  it('keeps the later copy when the same message comes twice in one save', async () => {
+    const bot = await newBot();
+    const conversation = await repo.startConversation(db, { botId: bot.id, visitorHash: 'v1' });
+    await repo.saveMessages(db, conversation.id, [message('m1', 'user', 'A'), message('m1', 'user', 'A2'), message('m2', 'assistant', 'B')]);
+    const stored = await repo.loadMessages(db, conversation.id);
+    expect(stored).toEqual([message('m1', 'user', 'A2'), message('m2', 'assistant', 'B')]);
+  });
+
   it('gives a conversation only to the visitor who started it', async () => {
     const bot = await newBot();
     const conversation = await repo.startConversation(db, { botId: bot.id, visitorHash: 'v1' });

@@ -14,6 +14,7 @@ import { toCyrillic } from '@/lib/text/cyrillic';
 import { showInCyrillic } from '@/lib/text/language';
 import { STRINGS, type Strings, type UiLanguage } from './strings';
 import { useSpeechInput } from './useSpeechInput';
+import { newVisitorId, takeEarlySession, VISITOR_ID, VISITOR_KEY, type SessionResult } from './early-session';
 import styles from './chat.module.css';
 
 type Mode = 'panel' | 'inline';
@@ -21,19 +22,11 @@ type Session = { bot: PublicBot; conversationId: string; messages: OmegaUIMessag
 type LoadedSession = Session & { visitorId: string };
 type LoadState = { status: 'loading' } | { status: 'error'; code: string } | { status: 'ready'; session: LoadedSession };
 
-const VISITOR_KEY = 'omega:visitor';
-
-function newVisitorId(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(24));
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  return 'v_' + Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
-}
-
 /** The id that lets a returning visitor see their earlier conversation. */
 function visitorId(): string {
   try {
     const stored = localStorage.getItem(VISITOR_KEY);
-    if (stored && /^[A-Za-z0-9_-]{16,64}$/.test(stored)) return stored;
+    if (stored && VISITOR_ID.test(stored)) return stored;
     const fresh = newVisitorId();
     localStorage.setItem(VISITOR_KEY, fresh);
     return fresh;
@@ -95,25 +88,29 @@ export function ChatApp({
 
   useEffect(() => {
     let cancelled = false;
-    const visitor = visitorId();
-    fetch('/api/session', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        botId,
-        visitorId: visitor,
-        parentOrigin: hostOrigin(),
-        pageUrl: document.referrer || null,
-        fresh: round > 0,
-      }),
-    })
-      .then(async (response) => {
-        const body = await response.json();
-        if (cancelled) return;
-        if (!response.ok) setState({ status: 'error', code: body.error ?? 'unknown' });
-        else setState({ status: 'ready', session: { ...(body as Session), visitorId: visitor } });
+    // The embed page asked for the session while this code was still loading (early-session.ts).
+    const early = round === 0 ? takeEarlySession(botId) : null;
+    const visitor = early?.visitor ?? visitorId();
+    const result: Promise<SessionResult> =
+      early?.result ??
+      fetch('/api/session', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          botId,
+          visitorId: visitor,
+          parentOrigin: hostOrigin(),
+          pageUrl: document.referrer || null,
+          fresh: round > 0,
+        }),
       })
-      .catch(() => !cancelled && setState({ status: 'error', code: 'network' }));
+        .then(async (response) => ({ ok: response.ok, body: await response.json() }))
+        .catch(() => ({ ok: false, body: { error: 'network' } }));
+    void result.then(({ ok, body }) => {
+      if (cancelled) return;
+      if (!ok) setState({ status: 'error', code: typeof body.error === 'string' ? body.error : 'unknown' });
+      else setState({ status: 'ready', session: { ...(body as Session), visitorId: visitor } });
+    });
     return () => {
       cancelled = true;
     };
