@@ -54,8 +54,15 @@ function hostOrigin(): string | null {
   }
 }
 
+/**
+ * Messages for the widget on the host page. They go only to the page the widget said it runs on
+ * (?host=, set by widget.js), so answers are not handed to a page that merely frames the chat.
+ */
 function postToHost(message: Record<string, unknown>) {
-  if (window.parent !== window) window.parent.postMessage({ source: 'omega', ...message }, '*');
+  if (window.parent === window) return;
+  const host = new URLSearchParams(location.search).get('host');
+  const target = host && /^https?:\/\/[^/?#\s]+$/.test(host) ? host : '*';
+  window.parent.postMessage({ source: 'omega', ...message }, target);
 }
 
 function errorCode(error: Error | undefined): string | null {
@@ -111,6 +118,18 @@ export function ChatApp({
       cancelled = true;
     };
   }, [botId, round]);
+
+  // Escape closes the window. Keys typed inside the frame never reach the host page, so the
+  // frame asks the widget to close itself; the widget then returns focus to where it was.
+  useEffect(() => {
+    if (mode !== 'panel') return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+      postToHost({ type: 'close' });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mode]);
 
   if (state.status === 'loading') {
     const t = STRINGS[preview?.language ?? overrides.language ?? 'sr'];

@@ -25,7 +25,7 @@
     .filter(Boolean)
     .slice(0, 4);
 
-  var state = { open: false, ready: false, queue: [], iframe: null };
+  var state = { open: false, ready: false, queue: [], iframe: null, opener: null };
   var asks = {};
   var askCounter = 0;
 
@@ -144,8 +144,20 @@
     }
   }
 
+  // Tells the host page, which may hide the launcher and open the chat from its own buttons.
+  function announce(name) {
+    try { window.dispatchEvent(new CustomEvent('alfaomega:' + name)); } catch { /* very old browser */ }
+  }
+
+  function visible(element) {
+    return !!element && element.isConnected && element.getClientRects().length > 0;
+  }
+
   function open() {
     if (state.open) return;
+    // Focus goes back here on close when the launcher is hidden (a page that opens the chat from its own button).
+    var active = document.activeElement;
+    state.opener = active && active !== host && active !== document.body ? active : null;
     ensureIframe();
     state.open = true;
     panel.classList.add('open');
@@ -154,15 +166,24 @@
     lamp.textContent = '';
     hideTeaser(true);
     post({ type: 'open' });
+    announce('open');
   }
 
   function close() {
     if (!state.open) return;
     state.open = false;
+    var opener = state.opener;
+    state.opener = null;
+    // Focus inside the chat (the frame sits in this element's shadow root) would be lost once it hides.
+    var focusInChat = document.activeElement === host || !document.activeElement || document.activeElement === document.body;
     panel.classList.remove('open');
     wrap.classList.remove('is-open');
     launcher.setAttribute('aria-expanded', 'false');
-    launcher.focus();
+    if (focusInChat) {
+      if (visible(launcher)) launcher.focus();
+      else if (visible(opener) && typeof opener.focus === 'function') opener.focus();
+    }
+    announce('close');
   }
 
   function ask(text) {

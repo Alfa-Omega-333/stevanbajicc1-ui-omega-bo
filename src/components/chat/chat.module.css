@@ -89,7 +89,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 10px 14px 16px;
+  /* 10px around the 44px buttons keeps the header as tall as before. */
+  padding: 10px 6px 10px 16px;
   background: var(--c-header);
   color: var(--c-header-text);
   border-bottom: 1px solid var(--c-rule-soft);
@@ -148,11 +149,13 @@
   opacity: 0.9;
 }
 
+/* Touch targets are at least 44 by 44 px (WCAG 2.5.5). */
 .close {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
+  flex: none;
   border: 0;
   border-radius: var(--r-s);
   background: transparent;
@@ -488,9 +491,9 @@
 .composer {
   display: flex;
   align-items: flex-end;
-  gap: 6px;
+  gap: 4px;
   margin: 0 12px;
-  padding: 6px 6px 6px 14px;
+  padding: 3px 3px 3px 14px;
   border: 1px solid var(--c-rule);
   border-radius: var(--r-l);
   background: var(--c-surface);
@@ -510,7 +513,7 @@
 .composer textarea {
   flex: 1;
   min-width: 0;
-  padding: 7px 0;
+  padding: 11px 0;
   border: 0;
   outline: 0;
   resize: none;
@@ -528,8 +531,8 @@
 .send {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: var(--r-pill);
   cursor: pointer;
