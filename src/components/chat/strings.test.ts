@@ -31,6 +31,12 @@ describe('disclosure above the conversation', () => {
     expect(STRINGS.sr.disclosureDemo('Gozba Vrbas', nobody)).toBe('Razgovarate sa automatskim asistentom firme Gozba Vrbas.');
   });
 
+  it('names no one, and does not break the window, when a session from an older app has no contact', () => {
+    expect(STRINGS.sr.disclosure('Gozba Vrbas', undefined)).toBe('Razgovarate sa AI asistentom firme Gozba Vrbas.');
+    expect(STRINGS.en.disclosureDemo('Gozba Vrbas', null)).toBe('You are talking to the automated assistant of Gozba Vrbas.');
+    expect(STRINGS['sr-Cyrl'].disclosure('Gozba Vrbas', undefined)).toBe('Разговарате са AI асистентом фирме Гозба Врбас.');
+  });
+
   it('is written in Cyrillic on a Cyrillic page, with the phone and e-mail kept as they are', () => {
     expect(STRINGS['sr-Cyrl'].disclosure('Gozba Vrbas', phoneOnly)).toBe(
       'Разговарате са AI асистентом фирме Гозба Врбас. За све остало позовите 064 147 96 67.',

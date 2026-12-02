@@ -56,17 +56,33 @@ export function detectLanguage(text: string): Language | null {
 
   let sr = 0;
   let en = 0;
+  // The small words alone: an English sentence that lists Serbian dishes has none of Serbian's.
+  let serbianWords = 0;
+  let englishWords = 0;
   for (const raw of plain.match(/\p{L}+(?:'\p{L}+)?/gu) ?? []) {
     const word = raw.toLowerCase();
-    if (/[čćšžđ]/.test(word)) sr += 2;
-    else if (SERBIAN.has(word)) sr += 1;
-    if (ENGLISH.has(word)) en += 1;
-    else if (/'(?:s|t|re|ll|ve|m|d)$/.test(word)) en += 2;
-    else if (/[qwxy]|th/.test(word) && !SERBIAN.has(word)) en += 0.5;
+    if (SERBIAN.has(word)) {
+      sr += 1;
+      serbianWords += 1;
+    } else if (/[čćšžđ]/.test(word)) {
+      // A word with Serbian letters is most often the name of a dish or a place ("ćevapi",
+      // "Ćevapčići"), which an English answer uses too; a capitalised one even more so.
+      sr += raw[0] === raw[0].toLowerCase() ? 1 : 0.5;
+    }
+    if (ENGLISH.has(word)) {
+      en += 1;
+      englishWords += 1;
+    } else if (/'(?:s|t|re|ll|ve|m|d)$/.test(word)) {
+      en += 2;
+      englishWords += 1;
+    } else if (/[qwxy]|th/.test(word) && !SERBIAN.has(word)) en += 0.5;
   }
   // Cyrillic letters in a mostly Latin text are Serbian words too.
-  sr += (plain.match(/[Ѐ-ӿ]+/g) ?? []).length;
+  const cyrillicWords = (plain.match(/[Ѐ-ӿ]+/g) ?? []).length;
+  sr += cyrillicWords;
 
+  // "We have ćevapi, pljeskavica, šopska salata and gibanica.": English glue, Serbian names only.
+  if (englishWords >= 2 && serbianWords === 0 && cyrillicWords === 0) return 'en';
   if (sr === en) return null;
   return sr > en ? 'sr' : 'en';
 }

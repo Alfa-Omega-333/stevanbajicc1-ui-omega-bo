@@ -9,28 +9,30 @@ export type Contact = { team: boolean; phone: string | null; email: string | nul
 
 /**
  * The second sentence of the notice above the conversation. "Just ask for a person" only when the
- * bot can alert the team; otherwise the direct contact, or nothing, so it promises no one.
+ * bot can alert the team; otherwise the direct contact, or nothing, so it promises no one. The
+ * contact may be missing (a session from an older version of the app, during a deploy or a
+ * rollback); the notice then names no one rather than breaking the window.
  */
-const srPerson = (contact: Contact) =>
-  contact.team
+const srPerson = (contact?: Contact | null) =>
+  contact?.team
     ? ' Za osobu iz tima samo recite.'
-    : contact.phone
+    : contact?.phone
       ? ` Za sve ostalo pozovite ${contact.phone}.`
-      : contact.email
+      : contact?.email
         ? ` Za sve ostalo pišite na ${contact.email}.`
         : '';
-const enPerson = (contact: Contact) =>
-  contact.team
+const enPerson = (contact?: Contact | null) =>
+  contact?.team
     ? ' Just ask if you want a person.'
-    : contact.phone
+    : contact?.phone
       ? ` For anything else, call ${contact.phone}.`
-      : contact.email
+      : contact?.email
         ? ` For anything else, write to ${contact.email}.`
         : '';
 
 const sr = {
-  disclosure: (business: string, contact: Contact) => `Razgovarate sa AI asistentom firme ${business}.${srPerson(contact)}`,
-  disclosureDemo: (business: string, contact: Contact) =>
+  disclosure: (business: string, contact?: Contact | null) => `Razgovarate sa AI asistentom firme ${business}.${srPerson(contact)}`,
+  disclosureDemo: (business: string, contact?: Contact | null) =>
     `Razgovarate sa automatskim asistentom firme ${business}.${srPerson(contact)}`,
   placeholder: 'Napišite pitanje',
   send: 'Pošalji',

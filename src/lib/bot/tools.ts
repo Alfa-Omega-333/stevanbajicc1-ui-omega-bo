@@ -10,8 +10,12 @@ export type NotifyEvent =
   | { type: 'handoff'; bot: repo.Bot; conversation: repo.Conversation; summary: string }
   | { type: 'lead'; bot: repo.Bot; lead: repo.Lead };
 
-/** Resolves true only when the message reached the team (an e-mail was accepted for delivery). */
-export type Notifier = (event: NotifyEvent) => Promise<boolean>;
+/**
+ * Resolves true only when the message reached the team (an e-mail was accepted for delivery).
+ * canSend is false when no e-mail can go out at all (no RESEND_API_KEY): then no bot can alert
+ * its team, whatever address it has, and none offers or promises it. Left out, it counts as true.
+ */
+export type Notifier = ((event: NotifyEvent) => Promise<boolean>) & { canSend?: boolean };
 
 export type ToolContext = {
   db: Db;

@@ -61,7 +61,7 @@ function clientIp(request: Request): string {
   return request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
 }
 
-function toPublicBot(bot: repo.Bot, demo: boolean): PublicBot {
+function toPublicBot(bot: repo.Bot, demo: boolean, canSend: boolean): PublicBot {
   return {
     id: bot.id,
     name: bot.name,
@@ -73,7 +73,7 @@ function toPublicBot(bot: repo.Bot, demo: boolean): PublicBot {
     position: bot.position,
     theme: bot.theme,
     privacyUrl: bot.privacyUrl,
-    contact: { team: teamAlertable(bot), phone: bot.handoffPhone, email: bot.handoffEmail },
+    contact: { team: teamAlertable(bot, canSend), phone: bot.handoffPhone, email: bot.handoffEmail },
     demo,
   };
 }
@@ -121,7 +121,7 @@ export async function handleSession(deps: HandlerDeps, request: Request): Promis
     existing ?? (await repo.startConversation(deps.db, { botId: bot.id, visitorHash, pageUrl: input.pageUrl ?? null }));
 
   return json(200, {
-    bot: toPublicBot(bot, deps.demo),
+    bot: toPublicBot(bot, deps.demo, deps.notify.canSend !== false),
     conversationId: conversation.id,
     messages: forBrowser(await repo.loadMessages(deps.db, conversation.id)),
   });

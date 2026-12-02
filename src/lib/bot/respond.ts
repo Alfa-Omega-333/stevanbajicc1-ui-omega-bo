@@ -17,10 +17,12 @@ import type { Db } from '@/lib/db/client';
 import * as repo from '@/lib/db/repo';
 import { createSentenceGate, SENTENCE_END } from '@/lib/guard/gate';
 import { classifyInput, type InputFlag } from '@/lib/guard/input';
-import { dropInternalNotes } from '@/lib/guard/notes';
+import { dropInternalNotes, isCertainNote } from '@/lib/guard/notes';
 import { checkOutput, type GuardContext } from '@/lib/guard/output';
 import { detectLanguage } from '@/lib/text/language';
+import { foldText } from '@/lib/text/normalize';
 import { mergeIncoming } from './incoming';
+import { asksForPerson } from './person';
 import { createRepeatFilter } from './repeats';
 import { buildSystemPrompt, buildTurnContext, formsReachTeam, teamAlertable, type TurnSource } from './prompt';
 import { createTools, findSourcesForTurn, TOOL_NAMES, type Notifier, type OmegaTools } from './tools';
@@ -51,10 +53,14 @@ export type ChatTurn = {
   incoming: UIMessage;
 };
 
-const TEXTS = {
+/** The fixed texts the server writes itself, in the two languages the bots speak. */
+export const TEXTS = {
   sr: {
     fallbackTeam: 'Za ovo je najbolje da vas povežem sa našim timom, da dobijete tačan odgovor.',
-    fallbackForm: 'Za tačan odgovor na ovo najbolje je da ostavite kontakt kroz formu.',
+    fallbackForm: (phone: string | null, email: string | null) =>
+      phone || email
+        ? `Za tačan odgovor na ovo ${[phone && `pozovite nas na ${phone}`, email && `pišite nam na ${email}`].filter(Boolean).join(' ili ')}, ili mi recite da vam otvorim formu za kontakt.`
+        : 'Za tačan odgovor na ovo mogu da vam otvorim formu za kontakt, samo recite.',
     fallbackDirect: (phone: string | null, email: string | null) =>
       `Za tačan odgovor na ovo ${[phone && `pozovite nas na ${phone}`, email && `pišite nam na ${email}`].filter(Boolean).join(' ili ')}.`,
     fallbackNone: 'Na ovo ne mogu pouzdano da odgovorim. Za tačan odgovor obratite nam se direktno.',
@@ -64,7 +70,10 @@ const TEXTS = {
   },
   en: {
     fallbackTeam: 'For this it is best that I connect you with our team, so you get an exact answer.',
-    fallbackForm: 'For an exact answer to this, please leave your contact through the form.',
+    fallbackForm: (phone: string | null, email: string | null) =>
+      phone || email
+        ? `For an exact answer to this, please ${[phone && `call us at ${phone}`, email && `write to us at ${email}`].filter(Boolean).join(' or ')}, or ask me to open the contact form.`
+        : 'For an exact answer to this, I can open a contact form for you; just say so.',
     fallbackDirect: (phone: string | null, email: string | null) =>
       `For an exact answer to this, please ${[phone && `call us at ${phone}`, email && `write to us at ${email}`].filter(Boolean).join(' or ')}.`,
     fallbackNone: 'I cannot answer this reliably. Please contact us directly for an exact answer.',
@@ -76,11 +85,13 @@ const TEXTS = {
 
 /**
  * The sentence shown in place of one the guard stopped. It never promises a person the bot
- * cannot reach: without a notification address it gives the direct contact instead.
+ * cannot reach: without a notification address it gives the direct contact instead. Nothing
+ * follows a stopped sentence, so it never points to a form that is not on screen: it offers to
+ * open one.
  */
-export function guardFallback(bot: repo.Bot, texts: (typeof TEXTS)['sr' | 'en']): string {
-  if (teamAlertable(bot)) return texts.fallbackTeam;
-  if (formsReachTeam(bot)) return texts.fallbackForm;
+export function guardFallback(bot: repo.Bot, texts: (typeof TEXTS)['sr' | 'en'], canSend = true): string {
+  if (teamAlertable(bot, canSend)) return texts.fallbackTeam;
+  if (formsReachTeam(bot)) return texts.fallbackForm(bot.handoffPhone, bot.handoffEmail);
   if (bot.handoffPhone || bot.handoffEmail) return texts.fallbackDirect(bot.handoffPhone, bot.handoffEmail);
   return texts.fallbackNone;
 }
@@ -90,11 +101,15 @@ function textsFor(bot: repo.Bot, question: string | null) {
   return TEXTS[(question && detectLanguage(question)) || bot.language];
 }
 
-/** The tools the model is offered: a form or a handoff that would reach nobody is left out. */
-export function activeToolNames(bot: repo.Bot): (keyof OmegaTools)[] | undefined {
+/**
+ * The tools the model is offered: a form or a handoff that would reach nobody is left out. A
+ * conversation in which the visitor asks for a person is still marked for the panel without the
+ * handoff tool (see asksForPerson).
+ */
+export function activeToolNames(bot: repo.Bot, canSend = true): (keyof OmegaTools)[] | undefined {
   const off = new Set<keyof OmegaTools>();
   if (!formsReachTeam(bot)) off.add('open_form');
-  if (!teamAlertable(bot)) off.add('handoff_to_human');
+  if (!teamAlertable(bot, canSend)) off.add('handoff_to_human');
   return off.size ? TOOL_NAMES.filter((name) => !off.has(name)) : undefined;
 }
 
@@ -124,14 +139,26 @@ export const answeredAndLogged: StopCondition<OmegaTools> = ({ steps }) => {
 };
 
 /**
+ * Words with which a model announces a search instead of answering: "Da proverim cene",
+ * "Samo trenutak", "Let me check", "One moment". On folded text (lower case, no diacritics).
+ */
+const PREFACE =
+  /\b(?:da (?:proverim|pogledam|potrazim|pretrazim|vidim)|proveri(?:cu|m)|pogledacu|potrazicu|pretrazicu|proveravam|samo (?:trenutak|sekund\w*|malo)|trenutak|momenat|sacekajte|let me (?:check|look|search|find|see|pull|get|confirm|verify)|i[’']?ll (?:check|look|search|find|confirm|verify)|i will (?:check|look|search|find|confirm|verify)|(?:one|just a|give me a) (?:moment|second|sec)|hold on|looking (?:it|that|this) up)\b/;
+
+/**
  * Whether the text a step has shown so far is the answer rather than a preface to a search:
- * two finished sentences, or one long one. A model about to search writes a few words at most
- * ("Let me check."); a note to itself is removed before it gets here.
+ * two finished sentences, or one long one, that do not announce a search ("Odlično pitanje! Da
+ * proverim tačne cene…"). Such a preface waits for the end of its step: before a search it is
+ * dropped, otherwise it is shown then. A note to itself is removed before it gets here.
  */
 export function isAnswerSoFar(text: string): boolean {
   const sentences = text.match(SENTENCE_END)?.length ?? 0;
-  return sentences >= 2 || (sentences >= 1 && text.trim().length >= 60);
+  if (sentences < 2 && (sentences < 1 || text.trim().length < 60)) return false;
+  return !PREFACE.test(foldText(text));
 }
+
+/** The tools whose result the visitor sees in the window (options to tap, a form). */
+const VISIBLE_TOOLS = new Set<string>(['show_options', 'open_form']);
 
 /** How many of the latest questions, with their answers, the model is given. */
 const MODEL_TURNS = 12;
@@ -204,6 +231,8 @@ export async function createChatStream(
   const messages = mergeIncoming(history, turn.incoming) as OmegaUIMessage[];
   const lastQuestion = [...messages].reverse().find((m) => m.role === 'user');
   const texts = textsFor(bot, lastQuestion ? textOf(lastQuestion) : null);
+  // A notification address helps only when e-mail can actually go out (see Notifier.canSend).
+  const canSend = deps.notify?.canSend !== false;
 
   const records: Promise<unknown>[] = [];
   if (isNewQuestion) {
@@ -222,18 +251,30 @@ export async function createChatStream(
         repo.markConversation(db, conversation.id, { flagged: true }),
       );
     }
+    // Without a way to alert the team there is no handoff tool, so a visitor who asks for a
+    // person is marked here; the team finds the conversation in its panel. Nobody is notified,
+    // and the model is not told otherwise.
+    if (!teamAlertable(bot, canSend) && asksForPerson(textOf(question))) {
+      records.push(
+        repo.markConversation(db, conversation.id, { needsHuman: true }),
+        repo.logEvent(db, {
+          botId: bot.id,
+          conversationId: conversation.id,
+          kind: 'handoff',
+          detail: { summary: textOf(question).slice(0, 300), notified: false },
+        }),
+      );
+    }
   }
   // The question is stored as the model starts, so it is kept even if the answer fails. The
   // model does not wait for the database; the final save waits for this one, so an older copy
   // can never overwrite the finished conversation.
   records.push(repo.saveMessages(db, conversation.id, messages));
-  const recorded = Promise.all(records).then(
-    () => undefined,
-    (error) => console.error('[chat] Could not store the question:', error instanceof Error ? error.message : error),
-  );
+  // Every record is waited for, also after one of them fails, so the final save never races the first.
+  const recorded = Promise.all(records.map(quietly)).then(() => undefined);
 
   if (used && used.messages >= bot.monthlyMessageLimit) {
-    const logged = repo.logEvent(db, { botId: bot.id, conversationId: conversation.id, kind: 'limit_reached' });
+    const logged = quietly(repo.logEvent(db, { botId: bot.id, conversationId: conversation.id, kind: 'limit_reached' }));
     const direct = [bot.handoffPhone, bot.handoffEmail].filter(Boolean).join(' · ');
     return fixedReply(direct ? `${texts.limit} ${texts.contact}: ${direct}` : texts.limit, messages, async (all) => {
       await Promise.all([recorded, logged]);
@@ -252,21 +293,26 @@ export async function createChatStream(
     strictAmounts: bot.strictAmounts,
   });
 
+  // Records for the panel. Each one handles its own failure (see quietly), so a record that
+  // cannot be written never costs the visitor's conversation or the usage count.
   const violations: Promise<void>[] = [];
+  const fallback = guardFallback(bot, texts, canSend);
   const gate = createSentenceGate({
-    fallback: guardFallback(bot, texts),
+    fallback,
     check: (_candidate, full) => checkOutput(full, guardContext()),
     onViolation: (violation) => {
       violations.push(
-        (async () => {
-          await repo.logEvent(db, {
-            botId: bot.id,
-            conversationId: conversation.id,
-            kind: 'guard_violation',
-            detail: { ...violation },
-          });
-          await repo.markConversation(db, conversation.id, { flagged: true });
-        })(),
+        quietly(
+          (async () => {
+            await repo.logEvent(db, {
+              botId: bot.id,
+              conversationId: conversation.id,
+              kind: 'guard_violation',
+              detail: { ...violation },
+            });
+            await repo.markConversation(db, conversation.id, { flagged: true });
+          })(),
+        ),
       );
     },
   });
@@ -276,21 +322,44 @@ export async function createChatStream(
   const repeats = createRepeatFilter();
 
   // A note the model writes to itself ("Visitor wrote in Cyrillic", "LANGUAGE FIRST", a block
-  // or tool name) is left out wherever it appears, and recorded for the panel.
+  // or tool name) is left out wherever it appears, and recorded for the panel once the answer
+  // is done. The filter never leaves the visitor with an empty answer, though (see restoreNotes).
+  type Note = { text: string; step: number; discarded: boolean; restored: boolean };
+  const notes: Note[] = [];
+  let step = 0;
   const withoutNotes = (text: string): string => {
     if (!text) return text;
     const { kept, dropped } = dropInternalNotes(text);
-    if (dropped.length) {
-      violations.push(
+    for (const note of dropped) notes.push({ text: note, step, discarded: false, restored: false });
+    return kept;
+  };
+  /**
+   * When everything the model wrote was taken for notes and nothing else is on screen, the
+   * sentences are most likely an answer the filter mistook, so they are shown after all, through
+   * the same guard as any answer. A note beyond doubt (a tool or block name, "LANGUAGE FIRST") is
+   * never shown; if that is all there was, the visitor gets the guard's fallback instead of nothing.
+   */
+  const restoreNotes = (): string => {
+    const candidates = notes.filter((note) => !note.discarded);
+    if (!candidates.length) return '';
+    const safe = candidates.filter((note) => !isCertainNote(note.text));
+    for (const note of safe) note.restored = true;
+    const text = safe.map((note) => note.text).join('').trim();
+    return text ? gate.push(text) + gate.flush() : fallback;
+  };
+  const recordNotes = () => {
+    const leftOut = notes.filter((note) => !note.restored);
+    if (!leftOut.length) return;
+    violations.push(
+      quietly(
         repo.logEvent(db, {
           botId: bot.id,
           conversationId: conversation.id,
           kind: 'guard_violation',
-          detail: { kind: 'internal_note', detail: dropped.join(' … ') },
+          detail: { kind: 'internal_note', detail: leftOut.map((note) => note.text.trim()).join(' … ') },
         }),
-      );
-    }
-    return kept;
+      ),
+    );
   };
 
   const guard = <TOOLS extends ToolSet>() => {
@@ -306,8 +375,13 @@ export async function createChatStream(
     let held: TextStreamPart<TOOLS>[] = [];
     let stepText = '';
     let live = false;
+    // Whether the visitor has anything on screen from this answer: text, options or a form.
+    let shown = false;
     const release = (controller: TransformStreamDefaultController<TextStreamPart<TOOLS>>) => {
-      for (const part of held) controller.enqueue(part);
+      for (const part of held) {
+        if (part.type === 'text-delta' && part.text) shown = true;
+        controller.enqueue(part);
+      }
       held = [];
     };
     return new TransformStream<TextStreamPart<TOOLS>, TextStreamPart<TOOLS>>({
@@ -327,6 +401,7 @@ export async function createChatStream(
         switch (chunk.type) {
           case 'start-step':
             repeats.nextStep();
+            step += 1;
             stepText = '';
             live = false;
             break;
@@ -352,13 +427,27 @@ export async function createChatStream(
             if (chunk.toolName === 'search_knowledge' && !gate.blocked && !live) {
               held = [];
               repeats.discardStep();
+              for (const note of notes) if (note.step === step) note.discarded = true;
             } else {
               release(controller);
             }
+            if (chunk.type === 'tool-call' && VISIBLE_TOOLS.has(chunk.toolName)) shown = true;
             break;
           case 'finish-step':
             release(controller);
             break;
+          case 'finish': {
+            release(controller);
+            const restored = shown ? '' : restoreNotes();
+            if (restored) {
+              controller.enqueue({ type: 'text-start', id: 'restored' });
+              controller.enqueue({ type: 'text-delta', id: 'restored', text: restored });
+              controller.enqueue({ type: 'text-end', id: 'restored' });
+              shown = true;
+            }
+            recordNotes();
+            break;
+          }
         }
         controller.enqueue(chunk);
       },
@@ -400,7 +489,7 @@ export async function createChatStream(
         model: deps.model,
         instructions: {
           role: 'system',
-          content: buildSystemPrompt(bot),
+          content: buildSystemPrompt(bot, { canSend }),
           providerOptions: { anthropic: { cacheControl: { type: 'ephemeral' } } },
         },
         messages: await convertToModelMessages<OmegaUIMessage>(recentTurns(messages), {
@@ -413,7 +502,7 @@ export async function createChatStream(
         }),
         tools,
         // A form or a handoff that reaches nobody is not offered at all (see activeToolNames).
-        activeTools: activeToolNames(bot),
+        activeTools: activeToolNames(bot, canSend),
         stopWhen: [isStepCount(5), hasToolCall('show_options'), answeredAndLogged],
         experimental_transform: guard,
         providerOptions: {
@@ -453,4 +542,16 @@ export async function createChatStream(
       ]);
     },
   });
+}
+
+/**
+ * A record for the panel that logs its own failure instead of passing it on. The handler is
+ * attached at once, so a failed record is never an unhandled rejection while the answer streams,
+ * and waiting for it can never stop the conversation from being stored.
+ */
+function quietly(record: Promise<unknown>): Promise<void> {
+  return record.then(
+    () => undefined,
+    (error) => console.error('[chat] Could not store a record:', error instanceof Error ? error.message : error),
+  );
 }

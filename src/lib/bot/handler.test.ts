@@ -80,6 +80,12 @@ describe('handleSession', () => {
     expect(JSON.stringify(body)).not.toContain('vlasnik@salon.rs');
   });
 
+  it('promises no person when the app cannot send e-mail, whatever address the bot has', async () => {
+    bot = (await repo.updateBot(db, bot.id, { notifyEmail: 'vlasnik@salon.rs', handoffPhone: '064 147 96 67' }))!;
+    deps.notify = Object.assign(async () => false, { canSend: false });
+    expect((await openSession()).body.bot.contact).toEqual({ team: false, phone: '064 147 96 67', email: null });
+  });
+
   it('answers 404 for an unknown or switched-off bot', async () => {
     const unknown = await handleSession(deps, post('/api/session', { botId: 'bot_nepostoji000000', visitorId: VISITOR }));
     expect(unknown.status).toBe(404);

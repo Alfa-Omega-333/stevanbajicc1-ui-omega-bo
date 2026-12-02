@@ -83,6 +83,7 @@ describe('demo model (stand-in used when no AI key is configured)', () => {
     const { text, chunks } = await ask('u1', 'Mogu li da razgovaram sa čovekom?');
     expect(chunks.some((c) => c.type === 'tool-input-available')).toBe(false);
     expect(text).toContain('javite se direktno');
-    expect((await repo.getConversation(db, conversation.id))?.needsHuman).toBe(false);
+    // No tool hands it over, but the team still finds the conversation in its panel.
+    expect((await repo.getConversation(db, conversation.id))?.needsHuman).toBe(true);
   });
 });

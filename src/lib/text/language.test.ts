@@ -22,6 +22,19 @@ describe('detectLanguage', () => {
     expect(detectLanguage("We're open until 19:00; on Saturday (subotom) until 17:00.")).toBe('en');
   });
 
+  it('recognises English that lists Serbian dishes without brackets', () => {
+    expect(detectLanguage('We have ćevapi, pljeskavica, šopska salata and gibanica.')).toBe('en');
+    expect(detectLanguage('Ćevapčići cost 1,200 RSD [3].')).toBe('en');
+    expect(detectLanguage('Today we have sarma, čorba, punjena paprika, ražnjići and šopska salata.')).toBe('en');
+    expect(detectLanguage('The ćevapi come with kajmak and lepinja.')).toBe('en');
+  });
+
+  it('still recognises Serbian that names dishes', () => {
+    expect(detectLanguage('Imamo ćevape, pljeskavicu i šopsku salatu.')).toBe('sr');
+    expect(detectLanguage('Ćevapčići koštaju 1.200 dinara [3].')).toBe('sr');
+    expect(detectLanguage('Šopska salata i čorba.')).toBe('sr');
+  });
+
   it('goes by the sentence, not by borrowed words, in a mixed text', () => {
     expect(detectLanguage('Naš AI chatbot radi 24/7 na vašem sajtu.')).toBe('sr');
     expect(detectLanguage('Pišite nam u chatu bilo kada, a za website pozovite.')).toBe('sr');
@@ -41,6 +54,16 @@ describe('showInCyrillic', () => {
   it('writes a Serbian answer in Cyrillic on a Cyrillic page', () => {
     expect(showInCyrillic({ pageCyrillic: true, question: 'Koliko košta pasulj?', answer: 'Pasulj košta 500 dinara.' })).toBe(true);
     expect(showInCyrillic({ pageCyrillic: true, question: 'Колико кошта пасуљ?', answer: 'Pasulj košta 500 dinara.' })).toBe(true);
+  });
+
+  it('leaves an English answer that lists dishes readable on a Cyrillic page', () => {
+    expect(
+      showInCyrillic({
+        pageCyrillic: true,
+        question: 'What do you have today?',
+        answer: 'We have ćevapi, pljeskavica, šopska salata and gibanica.',
+      }),
+    ).toBe(false);
   });
 
   it('leaves an English answer readable on a Cyrillic page', () => {

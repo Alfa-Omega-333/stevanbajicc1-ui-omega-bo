@@ -22,11 +22,12 @@ export function formsReachTeam(bot: Bot): boolean {
 
 /**
  * Whether the bot can alert a person at the business. Only an e-mail to the notification
- * address does; without one, handing the conversation over reaches nobody, so the bot neither
- * offers it nor promises that anyone will get in touch, and points to the direct contact instead.
+ * address does; without one, or when the app cannot send e-mail at all (canSend false: no
+ * RESEND_API_KEY), handing the conversation over reaches nobody, so the bot neither offers it
+ * nor promises that anyone will get in touch, and points to the direct contact instead.
  */
-export function teamAlertable(bot: Bot): boolean {
-  return Boolean(bot.notifyEmail);
+export function teamAlertable(bot: Bot, canSend = true): boolean {
+  return canSend && Boolean(bot.notifyEmail);
 }
 
 /** How the visitor reaches a person directly: the phone and e-mail the bot may give out. */
@@ -39,8 +40,9 @@ function directContact(bot: Bot): string | null {
 /**
  * The standing instructions for one bot. It contains nothing that changes
  * between requests (no dates, no visitor data) so the provider can cache it.
+ * canSend is false when the app cannot send e-mail at all (see teamAlertable).
  */
-export function buildSystemPrompt(bot: Bot): string {
+export function buildSystemPrompt(bot: Bot, options: { canSend?: boolean } = {}): string {
   const defaultLanguage =
     bot.language === 'en'
       ? 'default to English'
@@ -51,7 +53,7 @@ export function buildSystemPrompt(bot: Bot): string {
     ? '- open_form: show a contact or booking form. Use it whenever the visitor wants to be contacted, wants an offer, or wants to book. Do not collect names, phone numbers or e-mail addresses in the chat text; the form does that with the visitor\'s consent. After the form is sent, confirm briefly that the team will be in touch. A booking sent through the form is a request, not a confirmed appointment.'
     : '- There is no contact form here, and nothing written in this chat reaches the business right away. When the visitor wants to book, order, get an offer or be contacted, give the phone number or e-mail from the business facts and ask them to get in touch that way. Never say that someone will contact them or get back to them. Do not collect names, phone numbers or e-mail addresses in the chat text.';
   const noContact = forms ? 'offer the contact form' : 'say that you cannot reach the team from this chat';
-  const alertable = teamAlertable(bot);
+  const alertable = teamAlertable(bot, options.canSend ?? true);
   const direct = directContact(bot);
   const reachTeam = alertable
     ? 'offer to connect them with the team'
@@ -127,13 +129,14 @@ const escapeAttribute = (s: string) => escapeText(s).replace(/"/g, '&quot;');
  */
 export const BOT_TIME_ZONE = 'Europe/Belgrade';
 
-const clocks = new Map<string, Intl.DateTimeFormat>();
+const clocks = new Map<string, { clock: Intl.DateTimeFormat; timeZone: string }>();
 
-function clockFor(timeZone: string): Intl.DateTimeFormat {
-  let clock = clocks.get(timeZone);
-  if (!clock) {
+/** A clock for a zone, and the zone it really reads: an unknown name falls back to the agency's own. */
+function clockFor(timeZone: string): { clock: Intl.DateTimeFormat; timeZone: string } {
+  let entry = clocks.get(timeZone);
+  if (!entry) {
     try {
-      clock = new Intl.DateTimeFormat('en-GB', {
+      const clock = new Intl.DateTimeFormat('en-GB', {
         timeZone,
         weekday: 'long',
         year: 'numeric',
@@ -143,23 +146,32 @@ function clockFor(timeZone: string): Intl.DateTimeFormat {
         minute: '2-digit',
         hourCycle: 'h23',
       });
+      entry = { clock, timeZone: clock.resolvedOptions().timeZone };
     } catch {
       // An unknown zone name must not break the chat; the agency's own zone is the safe default.
       return clockFor(BOT_TIME_ZONE);
     }
-    clocks.set(timeZone, clock);
+    clocks.set(timeZone, entry);
   }
-  return clock;
+  return entry;
 }
 
-/** The local date, weekday and time of day at a moment, as the business reads its own clock. */
-export function localTime(at: Date, timeZone: string = BOT_TIME_ZONE): { date: string; weekday: string; time: string } {
+/**
+ * The local date, weekday and time of day at a moment, as the business reads its own clock,
+ * and the zone that clock is in (the agency's own when the given name is unknown).
+ */
+export function localTime(
+  at: Date,
+  timeZone: string = BOT_TIME_ZONE,
+): { date: string; weekday: string; time: string; timeZone: string } {
+  const { clock, timeZone: used } = clockFor(timeZone);
   const parts: Record<string, string> = {};
-  for (const part of clockFor(timeZone).formatToParts(at)) parts[part.type] = part.value;
+  for (const part of clock.formatToParts(at)) parts[part.type] = part.value;
   return {
     date: `${parts.year}-${parts.month}-${parts.day}`,
     weekday: parts.weekday,
     time: `${parts.hour}:${parts.minute}`,
+    timeZone: used,
   };
 }
 
@@ -170,9 +182,9 @@ export function buildTurnContext(input: {
   today: Date;
   timeZone?: string;
 }): string {
-  const timeZone = input.timeZone ?? BOT_TIME_ZONE;
-  const now = localTime(input.today, timeZone);
-  const lines = ['<context>', `Today is ${now.weekday}, ${now.date}. Local time: ${now.time} (${timeZone}).`];
+  const now = localTime(input.today, input.timeZone ?? BOT_TIME_ZONE);
+  // The zone the clock really used, so the model is never told a time "in" a zone it is not in.
+  const lines = ['<context>', `Today is ${now.weekday}, ${now.date}. Local time: ${now.time} (${now.timeZone}).`];
 
   if (input.sources.length) {
     lines.push('<sources>');

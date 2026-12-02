@@ -121,6 +121,12 @@ describe('buildTurnContext', () => {
     expect(localTime(at, 'Not/AZone')).toEqual(localTime(at, 'Europe/Belgrade'));
   });
 
+  it('names the zone the clock really read, not an unknown one it was given', () => {
+    const context = buildTurnContext({ sources: [], flags: [], today: new Date('2026-12-01T23:05:00Z'), timeZone: 'Mars/Base' });
+    expect(context).toContain('Local time: 00:05 (Europe/Belgrade)');
+    expect(context).not.toContain('Mars/Base');
+  });
+
   it('says plainly when nothing matched', () => {
     const context = buildTurnContext({ sources: [], flags: [], today });
     expect(context).toContain('No source matched this message');

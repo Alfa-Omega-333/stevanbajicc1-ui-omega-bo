@@ -46,7 +46,7 @@ export function renderNotification(event: NotifyEvent, appUrl: string): Mail {
  * whenever no e-mail went out, so the bot does not claim the team knows.
  */
 export function createNotifier(env: { apiKey?: string; from?: string; appUrl: string }): Notifier {
-  return async (event) => {
+  const notifier: Notifier = async (event) => {
     const to = event.bot.notifyEmail;
     if (!env.apiKey || !to) return false;
     const mail = renderNotification(event, env.appUrl);
@@ -68,4 +68,7 @@ export function createNotifier(env: { apiKey?: string; from?: string; appUrl: st
       return false;
     }
   };
+  // Without a key no e-mail ever goes out, so bots must not promise that the team will hear.
+  notifier.canSend = Boolean(env.apiKey);
+  return notifier;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dropInternalNotes, isInternalNote } from './notes';
+import { dropInternalNotes, isCertainNote, isInternalNote } from './notes';
 
 describe('isInternalNote', () => {
   it('catches the notes to self seen in live answers', () => {
@@ -25,13 +25,55 @@ describe('isInternalNote', () => {
     expect(isInternalNote('Let me know if you need anything else.')).toBe(false);
     expect(isInternalNote('Pogledajte Ponudu dana na vrhu sajta.')).toBe(false);
   });
+
+  it('keeps the sentences Omega writes when it explains how a bot works', () => {
+    for (const sentence of [
+      'Posetilac pita, a bot odgovara za par sekundi.',
+      'Posetilac pita, a bot odgovara odmah iz vašeg sadržaja [1].',
+      'The visitor asks a question and the bot answers from your content.',
+      'Gost pita za sto, bot proveri radno vreme i odgovori.',
+      'Posetilac koristi telefon, zato je sajt prilagođen telefonu.',
+      'Posetilac piše ćirilicom, a bot odgovara ćirilicom.',
+      'The visitor writes in English and the assistant answers in English.',
+      'Po pravilima kuće, sto čuvamo 15 minuta.',
+      'Prema pravilima ZZPL-a, podatke čuvamo samo koliko je potrebno.',
+      'According to the rules of the GDPR, visitors must agree before we store their contact.',
+      'Odgovor na srpskom i engleskom stiže odmah.',
+      'English answers come just as fast.',
+      'PLAN: Start košta 490 €.',
+      'NOTE: cene su u evrima.',
+      'Bez nagađanja, samo ono što ste objavili.',
+      'Write in English if you prefer.',
+    ]) {
+      expect(isInternalNote(sentence), sentence).toBe(false);
+    }
+  });
+
+  it('still catches a shared heading when the note is about the reply itself', () => {
+    expect(isInternalNote('ANSWER: Serbian, Latin script.')).toBe(true);
+    expect(isInternalNote('PLAN: search first, then answer.')).toBe(true);
+    expect(isInternalNote('Reply in English.')).toBe(true);
+    expect(isInternalNote('According to my instructions, no prices.')).toBe(true);
+    expect(isInternalNote('Posetilac je pisao ćirilicom.')).toBe(true);
+    expect(isInternalNote('Prema sistemskim pravilima ne dajem popust.')).toBe(true);
+  });
+});
+
+describe('isCertainNote', () => {
+  it('is true only for a tool, tag or block name, or a heading only a note has', () => {
+    expect(isCertainNote('Pozivam handoff_to_human.')).toBe(true);
+    expect(isCertainNote('Prema <context> danas je sreda.')).toBe(true);
+    expect(isCertainNote('LANGUAGE FIRST.')).toBe(true);
+    expect(isCertainNote('Visitor wrote in Cyrillic.')).toBe(false);
+    expect(isCertainNote('Odgovor na srpskom.')).toBe(false);
+  });
 });
 
 describe('dropInternalNotes', () => {
   it('leaves the answer and removes only the note', () => {
     const { kept, dropped } = dropInternalNotes('LANGUAGE FIRST. Bean soup (Pasulj) costs RSD 500 [3]. ');
     expect(kept).toBe('Bean soup (Pasulj) costs RSD 500 [3]. ');
-    expect(dropped).toEqual(['LANGUAGE FIRST.']);
+    expect(dropped).toEqual(['LANGUAGE FIRST. ']);
   });
 
   it('keeps an unfinished rest that is not a note', () => {
