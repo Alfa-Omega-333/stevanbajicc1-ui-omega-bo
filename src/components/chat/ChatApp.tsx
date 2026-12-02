@@ -10,7 +10,8 @@ import { LeadForm, type LeadFormInput } from './LeadForm';
 import { BrandMark } from './BrandMark';
 import { citedIds, RichText, type SourceItem } from './rich-text';
 import type { HostOverrides } from './overrides';
-import { isMostlyCyrillic, toCyrillic } from '@/lib/text/cyrillic';
+import { toCyrillic } from '@/lib/text/cyrillic';
+import { showInCyrillic } from '@/lib/text/language';
 import { STRINGS, type Strings, type UiLanguage } from './strings';
 import { useSpeechInput } from './useSpeechInput';
 import styles from './chat.module.css';
@@ -183,8 +184,9 @@ function Chat({
     [session.bot, overrides],
   );
   const t = STRINGS[bot.language];
-  // On a Cyrillic page the answers and source names are shown in Cyrillic, whichever script they were written in.
-  const write = bot.language === 'sr-Cyrl' ? toCyrillic : sameText;
+  // On a Cyrillic page the bot's own name is shown in Cyrillic; answers decide for themselves (see answerWriter).
+  const pageCyrillic = bot.language === 'sr-Cyrl';
+  const write = pageCyrillic ? toCyrillic : sameText;
   const accent = safeColor(bot.accentColor);
   const [input, setInput] = useState('');
   const logRef = useRef<HTMLDivElement>(null);
@@ -367,7 +369,7 @@ function Chat({
             isLast={index === messages.length - 1}
             busy={busy}
             t={t}
-            write={message.role === 'assistant' && askedInCyrillic(messages, index) ? toCyrillic : write}
+            write={message.role === 'assistant' ? answerWriter(messages, index, pageCyrillic) : write}
             privacyUrl={bot.privacyUrl}
             onPick={send}
             onLead={submitLead}
@@ -468,17 +470,23 @@ type MessageProps = {
   onCancelForm: (toolCallId: string) => void;
 };
 
+const textOf = (message: OmegaUIMessage) => message.parts.flatMap((p) => (p.type === 'text' ? [p.text] : [])).join('\n');
+
 /**
- * Whether the question before this answer was written in Cyrillic. Such an answer is shown in
- * Cyrillic whichever script the model wrote it in, so the visitor gets the script they used.
+ * How an answer is written on screen. A Serbian answer is shown in Cyrillic on a Cyrillic page
+ * or after a question written in Cyrillic, whichever script the model used, so the visitor
+ * gets the script they read. An English answer is left as it is: in Cyrillic letters it cannot
+ * be read. The answer itself decides; while its first words say nothing, the question does.
  */
-function askedInCyrillic(messages: OmegaUIMessage[], index: number): boolean {
+function answerWriter(messages: OmegaUIMessage[], index: number, pageCyrillic: boolean): (text: string) => string {
+  let question = '';
   for (let i = index - 1; i >= 0; i--) {
-    const message = messages[i];
-    if (message.role !== 'user') continue;
-    return isMostlyCyrillic(message.parts.flatMap((p) => (p.type === 'text' ? [p.text] : [])).join(' '));
+    if (messages[i].role === 'user') {
+      question = textOf(messages[i]);
+      break;
+    }
   }
-  return false;
+  return showInCyrillic({ pageCyrillic, question, answer: textOf(messages[index]) }) ? toCyrillic : sameText;
 }
 
 function Message({ message, isLast, busy, t, write, privacyUrl, onPick, onLead, onCancelForm }: MessageProps) {
