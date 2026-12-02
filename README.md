@@ -73,6 +73,24 @@ npm run bench
 
 U folderu `e2e` su dva prolaza kroz pregledač (widget i panel). Traže paket `playwright` i pokrenutu aplikaciju.
 
+## Pre objave na produkciju (obavezno)
+
+Lokalni testovi rade nad pglite-om, a `npm run bench` nad lažnom bazom: nijedan ne vidi Supabase pooler (Supavisor)
+ni Vercel. Zato 2. 12. 2026 sve provere jesu prošle, a produkcija posle #7 nije radila: istovremeni upiti
+(`Promise.all`) su kroz pooler visili do granice od 60 s. Od tada važi:
+
+1. Svaka izmena ide prvo na Vercel preview (grana), koji radi nad istom bazom i istim pooler-om.
+2. Na preview-u test opterećenja: `node e2e/opterecenje.mjs <preview?_vercel_share=…> 25 20`. Prolazi kad su sve
+   sesije i sva pitanja 200 i nijedan zahtev nije blizu 60 s. Probne razgovore posle obrisati (uputstvo u fajlu).
+   Obavezno kad izmena dira bazu: istovremeni upiti, transakcije, opcije konekcije, nove tabele.
+3. Pre spajanja na `main` zapisati ID trenutnog produkcionog deployment-a (za vraćanje).
+4. Posle objave: runtime greške na Vercelu (prvih 5 minuta) i nekoliko pravih pitanja kroz sajt klijenta. Na prvi
+   znak greške vratiti prethodni deployment (Instant Rollback), pa tek onda tražiti uzrok.
+5. Ono što recenzija ili izveštaj navede kao „nije provereno“ blokira objavu dok se ne proveri.
+
+`postgres.js` iza Supavisor-a mora da ima `max_pipeline: 1` (vidi `POSTGRES_OPTIONS` u `src/lib/db/client.ts`)
+dok Supabase ne pređe na Supavisor 2.10 ili noviji.
+
 ## Kako radi
 
 - **Sadržaj** se deli na odeljke. Na svako pitanje traže se odeljci koji mu odgovaraju; pretraga razume latinicu, ćirilicu, kucanje bez kvačica i padeže.
